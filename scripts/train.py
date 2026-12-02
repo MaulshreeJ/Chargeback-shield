@@ -89,6 +89,23 @@ being wrong, where the cost-optimal threshold is not. Both are reported so
 that tradeoff -- provably cost-minimizing under an assumption, versus
 robust to that assumption being wrong -- is visible, not asserted.
 
+### Cost sensitivity (Phase 2)
+How the cost-optimal threshold moves as the assumed false-positive cost
+changes (false negative = full disputed amount throughout):
+
+| FP cost | Cost-optimal threshold | Precision | Recall | Flag rate | Expected cost (cost mode) | Expected cost (precision floor) |
+|---|---|---|---|---|---|---|
+{cost_sensitivity_table}
+
+## Confidence guardrail (Phase 2)
+Scores within {gr_margin:.2f} of the decision threshold, or with a numeric
+feature outside the training fold's [0.5th, 99.5th] percentile range, are
+routed to human REVIEW instead of being auto-actioned. On the held-out test
+fold at the shipped threshold:
+- Routed to REVIEW: {gr_review:.1%} ({gr_lowconf:.1%} low confidence, {gr_ood:.1%} out of distribution only)
+- Error rate -- all scores: {gr_err_all:.1%}; auto-actioned: {gr_err_auto:.1%}; routed to REVIEW: {gr_err_review:.1%}
+- Auto-actioned subset -- precision {gr_prec_auto:.3f}, recall {gr_rec_auto:.3f}
+
 ## Intended use
 Flags transactions at elevated risk of a future chargeback so a merchant can
 take a cheap preventive action (confirmation email, short settlement hold)
@@ -127,10 +144,26 @@ def main():
         f"| >= {p['recall_floor']:.0%} | {p['achieved_recall']:.1%} | {p['precision']:.1%} | {p['threshold']:.4f} |"
         for p in metrics["operating_points"]
     )
+    cost_rows = "\n".join(
+        f"| {r['fp_cost']:,.0f} | {r['cost_threshold']:.4f} | {r['precision']:.1%} | {r['recall']:.1%} | "
+        f"{r['flag_rate']:.1%} | {r['expected_cost_cost_mode']:,.0f} | {r['expected_cost_precision_floor_mode']:,.0f} |"
+        for r in metrics["cost_sensitivity"]
+    )
+    gr = metrics["guardrail_evaluation"]
     with open(MODEL_CARD_PATH, "w", encoding="utf-8") as f:
         f.write(
             MODEL_CARD_TEMPLATE.format(
                 operating_points_table=table_rows,
+                cost_sensitivity_table=cost_rows,
+                gr_margin=gr["margin"],
+                gr_review=gr["routed_to_review_pct"],
+                gr_lowconf=gr["routed_low_confidence_pct"],
+                gr_ood=gr["routed_out_of_distribution_pct"],
+                gr_err_all=gr["error_rate_all"],
+                gr_err_auto=gr["error_rate_auto_actioned"],
+                gr_err_review=gr["error_rate_routed_to_review"],
+                gr_prec_auto=gr["precision_auto_actioned"],
+                gr_rec_auto=gr["recall_auto_actioned"],
                 baseline_rule=metrics["baseline"]["rule"],
                 baseline_precision=metrics["baseline"]["precision"],
                 baseline_recall=metrics["baseline"]["recall"],

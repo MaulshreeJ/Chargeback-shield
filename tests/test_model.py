@@ -6,6 +6,10 @@ def _patch_artifacts(tmp_path, monkeypatch):
     monkeypatch.setattr(model_module, "MODEL_PATH", tmp_path / "model.joblib")
     monkeypatch.setattr(model_module, "THRESHOLDS_PATH", tmp_path / "thresholds.json")
     monkeypatch.setattr(model_module, "ARTIFACT_DIR", tmp_path)
+    # train() also writes these; without patching them, running the test
+    # suite overwrote the real reports/ artifacts with tiny-sample values.
+    monkeypatch.setattr(model_module, "BASELINES_PATH", tmp_path / "feature_baselines.json")
+    monkeypatch.setattr(model_module, "FEATURE_RANGES_PATH", tmp_path / "feature_ranges.json")
 
 
 def test_train_returns_expected_metric_keys(tmp_path, monkeypatch):

@@ -9,6 +9,27 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    # Phase 2: a real PostgreSQL instance so the INSERT-only audit backend
+    # (including its UPDATE/DELETE/TRUNCATE-rejecting triggers) is tested
+    # against an actual database, not a mock.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: shield_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shield_test
+
     steps:
       - uses: actions/checkout@v4
 
@@ -20,7 +41,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run test suite
-        run: pytest -q
+        run: pytest -v
 
       - name: Train model + evaluate packet engine (sanity check the full pipeline runs)
         run: |

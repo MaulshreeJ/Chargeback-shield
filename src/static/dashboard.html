@@ -228,13 +228,18 @@
         <label>Customer disputes (lifetime)<input type="number" name="customer_dispute_count_lifetime" value="0"></label>
         <label>Customer refunds (90d)<input type="number" name="customer_refund_count_90d" value="0"></label>
         <label>Customer avg amount (90d)<input type="number" name="customer_avg_amount_90d" value="0"></label>
-        <label>Merchant dispute rate (90d)<input type="number" name="merchant_dispute_rate_90d" value="0" step="0.01" min="0" max="1"></label>
-        <label>Merchant txns seen (90d)<input type="number" name="merchant_txn_count_90d" value="0"></label>
+        <label>Merchant dispute rate (90d)<input type="number" name="merchant_dispute_rate_90d" value="0.09" step="0.01" min="0" max="1"></label>
+        <label>Merchant txns seen (90d)<input type="number" name="merchant_txn_count_90d" value="120"></label>
+        <label>Threshold mode
+          <select name="threshold_mode"><option value="precision_floor">precision floor (default)</option><option value="cost">cost-based</option></select>
+        </label>
       </form>
       <button class="primary" onclick="submitScore(event)">Score transaction</button>
       <div class="result" id="scoreResult">
         <p><span class="pill" id="riskBandPill">—</span> <span id="riskProbText" class="rationale"></span></p>
         <div class="meter"><div class="meter-fill" id="riskMeter" style="width:0%">0%</div></div>
+        <p style="margin-top:10px;"><span class="pill" id="guardrailPill">—</span> <span id="decisionText" class="rationale"></span></p>
+        <ul class="ev-list" id="guardrailReasons"></ul>
         <p class="rationale" style="margin-top:12px;"><strong>Why:</strong></p>
         <ul class="ev-list" id="factorList"></ul>
       </div>
@@ -414,7 +419,8 @@ async function submitScore(e){
     merchant_dispute_rate_90d: parseFloat(f.get('merchant_dispute_rate_90d') || 0),
     merchant_txn_count_90d: parseInt(f.get('merchant_txn_count_90d') || 0),
   };
-  const r = await fetch('/score', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+  const mode = f.get('threshold_mode') || 'precision_floor';
+  const r = await fetch('/score?threshold_mode=' + encodeURIComponent(mode), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
   if(!r.ok){ alert('Score failed — is the model trained? Run python -m scripts.train'); return; }
   const s = await r.json();
   $('#scoreResult').classList.add('show');
@@ -430,6 +436,13 @@ async function submitScore(e){
     return `<li class="${up ? 'missing' : 'present'}"><span class="mark">${up ? '↑' : '↓'}</span> ${label} <span class="mono" style="margin-left:auto; color:var(--muted); font-size:.78rem;">${(f.contribution*100).toFixed(1)}pp</span></li>`;
   }).join('') || '<li class="rationale" style="background:none; border:none; padding:0;">No explanation available (model not yet retrained with feature baselines).</li>';
   $('#auditIdInput').value = 'score-' + payload.transaction_id;
+  const g = s.guardrail || {action: '—', reasons: []};
+  $('#guardrailPill').textContent = g.action === 'AUTO' ? 'AUTO-ACTION' : g.action;
+  $('#guardrailPill').className = 'pill ' + (g.action === 'AUTO' ? 'FIGHT' : 'REVIEW');
+  $('#decisionText').textContent = s.decision_threshold != null
+    ? `${s.flagged ? 'Flagged' : 'Not flagged'} at the ${s.threshold_mode.replace('_',' ')} threshold (${(s.decision_threshold*100).toFixed(1)}%) · guardrail: ${g.action === 'AUTO' ? 'confident, in-range score' : 'routed to human review'}`
+    : '';
+  $('#guardrailReasons').innerHTML = (g.reasons || []).map(r => `<li class="missing"><span class="mark">!</span> ${r}</li>`).join('');
 }
 
 const FEATURE_LABELS = {

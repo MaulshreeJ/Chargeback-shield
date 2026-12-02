@@ -167,3 +167,21 @@ modeling one), recall at the reported operating point went from 7.9% to
 (0.341 -> 0.364): most of the recall gain came from picking the right
 threshold for a cheap intervention, not from a fundamentally sharper
 model -- worth saying plainly rather than implying otherwise.
+
+## Phase 2 decision layer (v1.3)
+
+The learned model is unchanged; Phase 2 adds a thin, deterministic
+decision layer between the probability and the action (`RiskModel.assess`):
+
+1. **Threshold mode** picks the decision line: the precision-floor
+   threshold (default) or the expected-cost-minimising threshold. Both are
+   fitted on the same held-out fold and stored in `thresholds.json`.
+2. **Guardrail** (`guardrail_check`, a pure function) decides whether the
+   score may be acted on automatically. It never changes the probability or
+   the band -- it only adds `AUTO`/`REVIEW`, mirroring the Stage 2 engine's
+   REVIEW lane so both stages defer the hard cases to a person.
+
+The audit trail gained a storage abstraction (`JsonlAuditStore`,
+`PostgresAuditStore`) behind the same `log_event`/`get_event` calls, so no
+caller changed. Append-only is enforced in Postgres by triggers, not just
+by application convention.

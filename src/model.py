@@ -9,6 +9,7 @@ test set") -- and reported honestly even where they aren't flattering.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import joblib
@@ -28,11 +29,83 @@ from sklearn.model_selection import train_test_split
 from src.features import build_features
 from src.schemas import RiskBand
 
-MODEL_VERSION = "v1-histgb"
+MODEL_VERSION = "v1-histgb"  # model unchanged in Phase 2; decision layer is v1.3
 ARTIFACT_DIR = Path(__file__).resolve().parent.parent / "reports"
 MODEL_PATH = ARTIFACT_DIR / "model.joblib"
 THRESHOLDS_PATH = ARTIFACT_DIR / "thresholds.json"
 BASELINES_PATH = ARTIFACT_DIR / "feature_baselines.json"
+FEATURE_RANGES_PATH = ARTIFACT_DIR / "feature_ranges.json"
+
+# --- Phase 2: selectable threshold mode -----------------------------------
+# "precision_floor" (default, the Phase 1 shipped behaviour) or "cost"
+# (the expected-cost-minimising threshold). Chosen per deployment via the
+# THRESHOLD_MODE env var, or per request via /score?threshold_mode=...
+THRESHOLD_MODES = ("precision_floor", "cost")
+DEFAULT_THRESHOLD_MODE = "precision_floor"
+
+# False-positive unit costs swept in the cost-sensitivity analysis: from a
+# near-free automated email (5) up to a costly manual review or a lost sale
+# (1000). Same currency units as `amount` (INR in the synthetic data).
+FP_COST_SENSITIVITY_GRID = (5.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
+
+# --- Phase 2: confidence guardrail ----------------------------------------
+# A score is only auto-actioned when the model is clearly on one side of
+# its decision threshold AND the transaction looks like the data the model
+# was trained on. Otherwise the score is routed to human REVIEW instead of
+# being trusted blindly. The margin is an absolute probability distance.
+GUARDRAIL_MARGIN = 0.05
+# Numeric features checked for out-of-distribution values (binary flags and
+# hour_of_day can't meaningfully be "out of range").
+GUARDRAIL_RANGE_FEATURES = (
+    "amount",
+    "ticket_size_ratio",
+    "customer_txn_count_90d",
+    "customer_dispute_count_lifetime",
+    "customer_refund_count_90d",
+    "days_to_deliver",
+    "merchant_dispute_rate_90d",
+    "merchant_txn_count_90d",
+)
+# Range = [0.5th, 99.5th] percentile of the training fold.
+GUARDRAIL_RANGE_QUANTILES = (0.005, 0.995)
+
+
+def resolve_threshold_mode(requested: str | None = None) -> str:
+    mode = (requested or os.environ.get("THRESHOLD_MODE") or DEFAULT_THRESHOLD_MODE).strip().lower()
+    if mode not in THRESHOLD_MODES:
+        raise ValueError(f"Unknown threshold mode {mode!r}; expected one of {THRESHOLD_MODES}")
+    return mode
+
+
+def guardrail_check(prob: float, threshold: float, features: dict, feature_ranges: dict,
+                    margin: float = GUARDRAIL_MARGIN) -> dict:
+    """Pure function: decides whether a single score can be auto-actioned.
+
+    Returns {"action": "AUTO" | "REVIEW", "reasons": [...]}. Two independent
+    triggers, either of which routes to REVIEW:
+      1. low confidence  -- |prob - threshold| < margin, i.e. the score sits
+         so close to the decision line that a small model error flips it;
+      2. out of distribution -- a numeric feature lies outside the range the
+         model saw in training, where its output is an extrapolation.
+    """
+    reasons = []
+    distance = abs(prob - threshold)
+    if distance < margin:
+        reasons.append(
+            f"low_confidence: score {prob:.3f} is within {margin:.2f} of the "
+            f"decision threshold {threshold:.3f}"
+        )
+    for name, bounds in feature_ranges.items():
+        value = features.get(name)
+        if value is None or (isinstance(value, float) and np.isnan(value)):
+            continue
+        lo, hi = bounds
+        if value < lo or value > hi:
+            reasons.append(
+                f"out_of_distribution: {name}={value:g} is outside the training "
+                f"range [{lo:g}, {hi:g}]"
+            )
+    return {"action": "REVIEW" if reasons else "AUTO", "reasons": reasons}
 
 
 # Grid kept small and fast (~8 fits) so `python -m scripts.train` stays a
@@ -178,6 +251,64 @@ def train(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42, target_preci
                 "default -- see operating_threshold above for what the API actually uses.",
     }
 
+    # Phase 2: how does the cost-optimal threshold move as the assumed
+    # false-positive cost changes? Answers "when would the cost mode be the
+    # better choice?" with numbers instead of an assertion.
+    cost_sensitivity = []
+    for fp_cost in FP_COST_SENSITIVITY_GRID:
+        t, c = _select_threshold_by_cost(y_test, probs, X_test["amount"], fp_cost=fp_cost)
+        p_ = (probs >= t).astype(int)
+        fn_mask = (y_test_arr == 1) & (shipped_preds_for_cost == 0)
+        fp_mask = (y_test_arr == 0) & (shipped_preds_for_cost == 1)
+        cost_sensitivity.append(
+            {
+                "fp_cost": fp_cost,
+                "cost_threshold": round(t, 4),
+                "precision": round(float(precision_score(y_test, p_, zero_division=0)), 3),
+                "recall": round(float(recall_score(y_test, p_, zero_division=0)), 3),
+                "flag_rate": round(float(p_.mean()), 3),
+                "expected_cost_cost_mode": round(c, 2),
+                "expected_cost_precision_floor_mode": round(
+                    float(amounts_arr[fn_mask].sum() + fp_cost * fp_mask.sum()), 2
+                ),
+            }
+        )
+
+    # Phase 2: training-range bounds for the guardrail's out-of-distribution
+    # check (training fold only -- never the test fold).
+    q_lo, q_hi = GUARDRAIL_RANGE_QUANTILES
+    feature_ranges = {}
+    for col in GUARDRAIL_RANGE_FEATURES:
+        vals = X_trainval[col].dropna()
+        if len(vals):
+            feature_ranges[col] = [float(vals.quantile(q_lo)), float(vals.quantile(q_hi))]
+    with open(FEATURE_RANGES_PATH, "w", encoding="utf-8") as f:
+        json.dump(feature_ranges, f, indent=2)
+
+    # Phase 2: guardrail evaluated on the held-out test fold at the shipped
+    # threshold. Reports how much traffic it diverts to REVIEW and whether
+    # the auto-actioned remainder is in fact more reliable.
+    actions = []
+    for i in range(len(X_test)):
+        row = X_test.iloc[i].to_dict()
+        actions.append(guardrail_check(float(probs[i]), operating_threshold, row, feature_ranges)["action"])
+    actions = np.array(actions)
+    auto = actions == "AUTO"
+    low_conf = np.abs(probs - operating_threshold) < GUARDRAIL_MARGIN
+    error = preds != y_test_arr
+    guardrail_eval = {
+        "margin": GUARDRAIL_MARGIN,
+        "range_quantiles": list(GUARDRAIL_RANGE_QUANTILES),
+        "routed_to_review_pct": round(float((~auto).mean()), 3),
+        "routed_low_confidence_pct": round(float(low_conf.mean()), 3),
+        "routed_out_of_distribution_pct": round(float(((~auto) & ~low_conf).mean()), 3),
+        "error_rate_all": round(float(error.mean()), 3),
+        "error_rate_auto_actioned": round(float(error[auto].mean()), 3) if auto.any() else None,
+        "error_rate_routed_to_review": round(float(error[~auto].mean()), 3) if (~auto).any() else None,
+        "precision_auto_actioned": round(float(precision_score(y_test_arr[auto], preds[auto], zero_division=0)), 3),
+        "recall_auto_actioned": round(float(recall_score(y_test_arr[auto], preds[auto], zero_division=0)), 3),
+    }
+
     # Naive baseline for comparison: flag on the single strongest feature
     # alone (confirmed by permutation importance during tuning). If the
     # trained model can't clearly beat this, that's worth knowing --
@@ -215,6 +346,8 @@ def train(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42, target_preci
         "operating_points": operating_points,
         "target_precision_used": target_precision,
         "cost_based_operating_point": cost_based_operating_point,
+        "cost_sensitivity": cost_sensitivity,
+        "guardrail_evaluation": guardrail_eval,
         "selected_hyperparameters": best_params,
     }
 
@@ -223,6 +356,7 @@ def train(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42, target_preci
         json.dump(
             {
                 "operating_threshold": operating_threshold,
+                "cost_threshold": cost_threshold,
                 "band_low": operating_threshold * 0.5,
                 "band_high": min(operating_threshold * 1.8, 0.95),
             },
@@ -251,12 +385,40 @@ class RiskModel:
                 "operating_threshold": metrics["operating_threshold"],
                 "band_low": metrics["operating_threshold"] * 0.5,
                 "band_high": min(metrics["operating_threshold"] * 1.8, 0.95),
+                "cost_threshold": metrics["cost_based_operating_point"]["threshold"],
             }
         try:
             with open(BASELINES_PATH, encoding="utf-8") as f:
                 self.feature_baselines = json.load(f)
         except Exception:
             self.feature_baselines = {}
+        try:
+            with open(FEATURE_RANGES_PATH, encoding="utf-8") as f:
+                self.feature_ranges = json.load(f)
+        except Exception:
+            self.feature_ranges = {}
+
+    def threshold_for(self, mode: str) -> float:
+        if mode == "cost" and "cost_threshold" in self.thresholds:
+            return float(self.thresholds["cost_threshold"])
+        return float(self.thresholds["operating_threshold"])
+
+    def assess(self, transaction_row: pd.DataFrame, threshold_mode: str | None = None) -> dict:
+        """Phase 2 decision layer on top of score(): applies the selected
+        threshold mode and the confidence guardrail."""
+        mode = resolve_threshold_mode(threshold_mode)
+        prob, band = self.score(transaction_row)
+        threshold = self.threshold_for(mode)
+        features = build_features(transaction_row).iloc[0].to_dict()
+        guardrail = guardrail_check(prob, threshold, features, self.feature_ranges)
+        return {
+            "probability": prob,
+            "band": band,
+            "threshold_mode": mode,
+            "decision_threshold": threshold,
+            "flagged": prob >= threshold,
+            "guardrail": guardrail,
+        }
 
     def score(self, transaction_row: pd.DataFrame) -> tuple[float, RiskBand]:
         X = build_features(transaction_row)

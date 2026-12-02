@@ -1,6 +1,10 @@
-numpy
-pandas
-scikit-learn
+# Model-affecting libraries are pinned: the shipped metrics (recall 40.6% at
+# a 40% precision floor) are reproduced exactly with these versions, and
+# drift with newer pandas / scikit-learn releases (pandas 3.x changes the
+# synthetic data stream). Bump deliberately and re-check reports/metrics.json.
+numpy==2.2.6
+pandas==2.3.3
+scikit-learn==1.7.2
 joblib
 fastapi
 uvicorn[standard]
@@ -9,3 +13,5 @@ pytest
 httpx
 requests
 python-dotenv
+# Phase 2: optional PostgreSQL audit backend (AUDIT_BACKEND=postgres)
+psycopg[binary]>=3.1

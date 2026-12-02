@@ -9,21 +9,21 @@ from pathlib import Path
 
 import pandas as pd
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 
 load_dotenv()  # picks up GEMINI_API_KEY / GEMINI_MODEL from .env if present
 
-from src.audit import get_event, log_event
+from src.audit import backend_info, get_event, log_event
 from src.data_gen import generate as generate_data
 from src.data_gen import generate_evidence_store
 from src.evidence_engine import build_packet
-from src.model import RiskModel
+from src.model import THRESHOLD_MODES, RiskModel, resolve_threshold_mode
 from src.narrative import draft_narrative
 from src.schemas import Dispute, EvidencePacket, RiskScore, Transaction
 
-app = FastAPI(title="Chargeback Shield", version="0.1.0")
+app = FastAPI(title="Chargeback Shield", version="0.2.0")
 
 # allow_origins=["*"] + allow_credentials=True is an invalid combination
 # per the CORS spec (browsers won't send credentials to a wildcard
@@ -75,6 +75,21 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/system/info")
+def system_info():
+    """Phase 2: which audit backend and threshold mode this instance runs."""
+    try:
+        mode = resolve_threshold_mode()
+    except ValueError as exc:
+        mode = f"invalid ({exc})"
+    return {
+        "version": app.version,
+        "audit": backend_info(),
+        "default_threshold_mode": mode,
+        "available_threshold_modes": list(THRESHOLD_MODES),
+    }
+
+
 @app.get("/sample-disputes")
 def sample_disputes(limit: int = 15):
     """A handful of real (synthetic) disputed transactions, for the
@@ -118,7 +133,17 @@ def merchants_rollup():
 
 
 @app.post("/score", response_model=RiskScore)
-def score(transaction: Transaction):
+def score(
+    transaction: Transaction,
+    threshold_mode: str | None = Query(
+        default=None,
+        description="precision_floor (default) or cost; overrides THRESHOLD_MODE for this request",
+    ),
+):
+    try:
+        resolve_threshold_mode(threshold_mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     row = pd.DataFrame(
         [
             {
@@ -150,14 +175,18 @@ def score(transaction: Transaction):
             detail="Model not trained yet. Run `python -m scripts.train` first.",
         )
 
-    prob, band = model.score(row)
+    assessment = model.assess(row, threshold_mode)
     top_factors = model.explain(row)
     result = RiskScore(
         transaction_id=transaction.transaction_id,
-        dispute_probability=round(prob, 4),
-        risk_band=band,
+        dispute_probability=round(assessment["probability"], 4),
+        risk_band=assessment["band"],
         model_version=model.clf.__class__.__name__,
         top_factors=top_factors,
+        threshold_mode=assessment["threshold_mode"],
+        decision_threshold=round(assessment["decision_threshold"], 4),
+        flagged=bool(assessment["flagged"]),
+        guardrail=assessment["guardrail"],
     )
     log_event(
         audit_id=f"score-{transaction.transaction_id}",

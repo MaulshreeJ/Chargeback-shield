@@ -74,6 +74,29 @@ being wrong, where the cost-optimal threshold is not. Both are reported so
 that tradeoff -- provably cost-minimizing under an assumption, versus
 robust to that assumption being wrong -- is visible, not asserted.
 
+### Cost sensitivity (Phase 2)
+How the cost-optimal threshold moves as the assumed false-positive cost
+changes (false negative = full disputed amount throughout):
+
+| FP cost | Cost-optimal threshold | Precision | Recall | Flag rate | Expected cost (cost mode) | Expected cost (precision floor) |
+|---|---|---|---|---|---|---|
+| 5 | 0.0185 | 9.0% | 100.0% | 99.7% | 18,140 | 112,033 |
+| 25 | 0.0551 | 15.9% | 82.8% | 46.8% | 65,579 | 116,413 |
+| 50 | 0.0967 | 23.0% | 66.9% | 26.2% | 95,230 | 121,888 |
+| 100 | 0.1445 | 32.8% | 53.3% | 14.6% | 121,175 | 132,838 |
+| 250 | 0.2092 | 41.6% | 39.7% | 8.6% | 162,149 | 165,688 |
+| 500 | 0.4263 | 61.3% | 15.8% | 2.3% | 191,337 | 220,438 |
+| 1,000 | 0.5393 | 74.5% | 9.7% | 1.2% | 203,466 | 329,938 |
+
+## Confidence guardrail (Phase 2)
+Scores within 0.05 of the decision threshold, or with a numeric
+feature outside the training fold's [0.5th, 99.5th] percentile range, are
+routed to human REVIEW instead of being auto-actioned. On the held-out test
+fold at the shipped threshold:
+- Routed to REVIEW: 12.1% (7.5% low confidence, 4.6% out of distribution only)
+- Error rate -- all scores: 10.8%; auto-actioned: 7.9%; routed to REVIEW: 31.8%
+- Auto-actioned subset -- precision 0.434, recall 0.340
+
 ## Intended use
 Flags transactions at elevated risk of a future chargeback so a merchant can
 take a cheap preventive action (confirmation email, short settlement hold)

@@ -61,6 +61,86 @@
     "expected_cost_if_never_flagging": 243567.07,
     "note": "An alternative operating point that minimizes total assumed cost directly, instead of targeting a precision floor. Not the shipped default -- see operating_threshold above for what the API actually uses."
   },
+  "cost_sensitivity": [
+    {
+      "fp_cost": 5.0,
+      "cost_threshold": 0.0185,
+      "precision": 0.09,
+      "recall": 1.0,
+      "flag_rate": 0.997,
+      "expected_cost_cost_mode": 18140.0,
+      "expected_cost_precision_floor_mode": 112033.13
+    },
+    {
+      "fp_cost": 25.0,
+      "cost_threshold": 0.0551,
+      "precision": 0.159,
+      "recall": 0.828,
+      "flag_rate": 0.468,
+      "expected_cost_cost_mode": 65578.83,
+      "expected_cost_precision_floor_mode": 116413.13
+    },
+    {
+      "fp_cost": 50.0,
+      "cost_threshold": 0.0967,
+      "precision": 0.23,
+      "recall": 0.669,
+      "flag_rate": 0.262,
+      "expected_cost_cost_mode": 95229.61,
+      "expected_cost_precision_floor_mode": 121888.13
+    },
+    {
+      "fp_cost": 100.0,
+      "cost_threshold": 0.1445,
+      "precision": 0.328,
+      "recall": 0.533,
+      "flag_rate": 0.146,
+      "expected_cost_cost_mode": 121175.01,
+      "expected_cost_precision_floor_mode": 132838.13
+    },
+    {
+      "fp_cost": 250.0,
+      "cost_threshold": 0.2092,
+      "precision": 0.416,
+      "recall": 0.397,
+      "flag_rate": 0.086,
+      "expected_cost_cost_mode": 162149.09,
+      "expected_cost_precision_floor_mode": 165688.13
+    },
+    {
+      "fp_cost": 500.0,
+      "cost_threshold": 0.4263,
+      "precision": 0.613,
+      "recall": 0.158,
+      "flag_rate": 0.023,
+      "expected_cost_cost_mode": 191336.58,
+      "expected_cost_precision_floor_mode": 220438.13
+    },
+    {
+      "fp_cost": 1000.0,
+      "cost_threshold": 0.5393,
+      "precision": 0.745,
+      "recall": 0.097,
+      "flag_rate": 0.012,
+      "expected_cost_cost_mode": 203465.87,
+      "expected_cost_precision_floor_mode": 329938.13
+    }
+  ],
+  "guardrail_evaluation": {
+    "margin": 0.05,
+    "range_quantiles": [
+      0.005,
+      0.995
+    ],
+    "routed_to_review_pct": 0.121,
+    "routed_low_confidence_pct": 0.075,
+    "routed_out_of_distribution_pct": 0.046,
+    "error_rate_all": 0.108,
+    "error_rate_auto_actioned": 0.079,
+    "error_rate_routed_to_review": 0.318,
+    "precision_auto_actioned": 0.434,
+    "recall_auto_actioned": 0.34
+  },
   "selected_hyperparameters": {
     "learning_rate": 0.03,
     "max_depth": 4,

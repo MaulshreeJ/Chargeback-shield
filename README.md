@@ -181,6 +181,26 @@ recommendation, and rationale regardless. That's the point of keeping
 this layer optional and separate from the policy engine, rather than a
 gap worth hiding.
 
+## Phase 2 additions (v1.3)
+
+Three items from the Phase 1 "future scope" list, built and tested:
+
+| Feature | What it does | How to use it |
+|---|---|---|
+| **Cost-based threshold mode** | The expected-cost-minimising threshold (previously only *reported* in `metrics.json`) is now a selectable operating mode, plus a false-positive-cost sensitivity sweep (₹5 to ₹1,000). | `THRESHOLD_MODE=cost`, or `POST /score?threshold_mode=cost` |
+| **Confidence guardrail** | Every score gets `guardrail.action` = `AUTO` or `REVIEW`. REVIEW when the score is within 0.05 of the decision threshold, or a numeric feature is outside the [0.5th, 99.5th] percentile range seen in training. | Always on; see `guardrail` in the `/score` response |
+| **PostgreSQL audit backend** | INSERT-only `audit_log` table; database triggers reject `UPDATE`, `DELETE` and `TRUNCATE`. Falls back to JSONL if the database is unreachable. | `AUDIT_BACKEND=postgres` + `DATABASE_URL` |
+
+`GET /system/info` reports which audit backend and default threshold mode
+an instance is running. Results of the new evaluations (held-out test fold)
+are in `reports/metrics.json` under `cost_sensitivity` and
+`guardrail_evaluation`, and summarised in `reports/model_card.md`.
+
+Model-affecting libraries (`numpy`, `pandas`, `scikit-learn`) are now
+pinned in `requirements.txt`: newer pandas (3.x) changes the synthetic data
+stream and silently moved recall from 40.6% to 38.9%. With the pins, a
+fresh build reproduces the shipped metrics exactly.
+
 ## Known limitations & what's next
 
 - Synthetic data can't capture real adversarial adaptation -- fraud

@@ -73,12 +73,22 @@ class RiskFactor(BaseModel):
     contribution: float  # signed: positive = pushed this transaction's risk up
 
 
+class GuardrailResult(BaseModel):
+    action: str  # "AUTO" (score can be acted on) or "REVIEW" (route to a human)
+    reasons: list[str] = []
+
+
 class RiskScore(BaseModel):
     transaction_id: str
     dispute_probability: float
     risk_band: RiskBand
     model_version: str
     top_factors: list[RiskFactor] = []
+    # Phase 2 decision layer
+    threshold_mode: Optional[str] = None
+    decision_threshold: Optional[float] = None
+    flagged: Optional[bool] = None
+    guardrail: Optional[GuardrailResult] = None
 
 
 class EvidenceItem(BaseModel):
