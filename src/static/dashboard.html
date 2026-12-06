@@ -3,447 +3,540 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chargeback Shield</title>
+<meta name="description" content="Predict chargeback disputes before they are filed, and respond with auditable evidence packets.">
+<title>Chargeback Shield: every payment travels a line</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2314213d' d='M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<script>try{var t=localStorage.getItem('cs-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
-  :root{
-    --bg:#F6F5F1; --surface:#FFFFFF; --surface-2:#FBFAF6; --ink:#14151C; --muted:#68655D; --line:#E3E0D8;
-    --accent:#2447E0; --accent-soft:#E9EEFF;
-    --good:#1C7C54; --good-soft:#E6F4EC;
-    --warn:#A85A00; --warn-soft:#FBEEDD;
-    --risk:#AB2B3D; --risk-soft:#FBE9EB;
-    --concede:#5B6472; --concede-soft:#EAECEF;
-    --shadow:0 1px 2px rgba(20,21,28,.04), 0 6px 20px rgba(20,21,28,.05);
-    --radius:12px;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark){
-    html:not([data-theme="light"]){
-      --bg:#0F1014; --surface:#17181F; --surface-2:#1C1E26; --ink:#ECEAE2; --muted:#9B978A; --line:#2A2C36;
-      --accent:#7C9BFF; --accent-soft:#1D2440;
-      --good:#4FBE8B; --good-soft:#122A20;
-      --warn:#D99A47; --warn-soft:#2C2214;
-      --risk:#E38091; --risk-soft:#2E1A1F;
-      --concede:#9AA3B4; --concede-soft:#20222C;
-      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35);
-      color-scheme: dark;
-    }
-  }
-  html[data-theme="dark"]{
-    --bg:#0F1014; --surface:#17181F; --surface-2:#1C1E26; --ink:#ECEAE2; --muted:#9B978A; --line:#2A2C36;
-    --accent:#7C9BFF; --accent-soft:#1D2440;
-    --good:#4FBE8B; --good-soft:#122A20;
-    --warn:#D99A47; --warn-soft:#2C2214;
-    --risk:#E38091; --risk-soft:#2E1A1F;
-    --concede:#9AA3B4; --concede-soft:#20222C;
-    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35);
-    color-scheme: dark;
-  }
-  *{box-sizing:border-box;}
-  html{background:var(--bg);}
-  body{
-    margin:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.55; -webkit-font-smoothing:antialiased;
-  }
-  .display{ font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif; }
-  .mono{ font-family:ui-monospace,"SF Mono","Cascadia Code",Consolas,"IBM Plex Mono",monospace; }
+:root{--bg:#F1F4F1;--panel:#FFFFFF;--well:#E2E8E5;--ink:#14213D;--muted:#4A5670;--rule:#C9D2D0;--predict:#C03F16;--respond:#0A6E55;--audit:#2751BD;--warn:#835500;--risk:#B3243B;color-scheme:light}
+html[data-theme="dark"]{--bg:#0D1528;--panel:#141F38;--well:#223154;--ink:#EEF2F4;--muted:#A9B5CC;--rule:#31405F;--predict:#FF8A5C;--respond:#4FD1A5;--audit:#8AACFF;--warn:#F0BC55;--risk:#FF8C9C;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scrollbar-color:var(--rule) var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Overpass,"Segoe UI",system-ui,sans-serif;accent-color:var(--audit)}
+::selection{background:var(--ink);color:var(--bg)}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.5rem,3vw,2.1rem);line-height:1.15;margin-bottom:10px}
+h3{font-size:1.05rem;margin-bottom:10px}
+p{margin:0 0 12px;text-wrap:pretty}
+code,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.9em}
+:focus-visible{outline:3px solid var(--audit);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:24px}
+[hidden]{display:none!important}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;z-index:9;background:var(--panel);padding:8px}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink)}
+.nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem;color:inherit;text-decoration:none}
+.roundel{width:26px;height:26px;border-radius:50%;border:7px solid var(--predict);background:var(--panel)}
+.views{display:flex;gap:4px;margin-left:auto}
+.views a{color:inherit;text-decoration:none;font-weight:600;padding:6px 14px;border-radius:99px}
+.views a[aria-current]{background:var(--ink);color:var(--bg)}
+.status{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;border:2px dashed var(--muted)}
+.dot.ok{border:0;background:var(--respond)}.dot.bad{border:3px solid var(--risk)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .95rem Overpass,"Segoe UI",sans-serif;padding:11px 20px;border-radius:99px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;transition:background .18s,color .18s,transform .18s cubic-bezier(.16,1,.3,1)}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.primary:hover{background:var(--audit);border-color:var(--audit)}
+.btn.small{font-size:.82rem;padding:6px 13px}
+.btn[disabled]{opacity:.6;cursor:progress}
+.btn[aria-busy="true"]::after{content:"";width:13px;height:13px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero{padding-top:44px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+h1{font-size:clamp(2.2rem,5vw,3.9rem);line-height:1.04;max-width:15ch}
+.hero-side{max-width:44ch}.hero-side p{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.map{display:block;width:100%;height:auto;margin-top:20px;overflow:visible}
+.ln{fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.ln.predict{stroke:var(--predict)}.ln.respond{stroke:var(--respond)}.ln.audit{stroke:var(--audit);stroke-width:7}
 
-  .wrap{ max-width:1080px; margin:0 auto; padding:40px 24px 90px; }
+.map text{font:600 17px Overpass,"Segoe UI",sans-serif;fill:var(--ink)}
+.map text.linename{font-weight:800;font-size:19px}
+.stn{cursor:pointer}.stn .hit{fill:transparent}
+.stn .mk{fill:var(--panel);stroke:var(--ink);stroke-width:4;transition:r .25s cubic-bezier(.16,1,.3,1),fill .2s}
+.stn.hub .mk{stroke-width:6}.stn:hover .mk{r:15px}
+.stn[aria-pressed="true"] .mk{fill:var(--l);r:17px}
+.stn:focus{outline:none}.stn:focus-visible .mk{stroke:var(--audit);stroke-width:8}
+.maplist{display:none;list-style:none;margin:24px 0 0;padding:0}
+.maplist li{position:relative;padding-left:34px}
+.maplist li::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:8px;background:var(--l)}
+.maplist button{font:600 1rem Overpass,sans-serif;color:inherit;background:none;border:0;padding:11px 0;width:100%;text-align:left;cursor:pointer}
+.maplist button::before{content:"";position:absolute;left:3px;top:14px;width:18px;height:18px;border-radius:50%;background:var(--panel);border:4px solid var(--ink)}
+.maplist button[aria-pressed="true"]{font-weight:800}.maplist button[aria-pressed="true"]::before{background:var(--l)}
+.plate{background:var(--ink);color:var(--bg);border-radius:14px;padding:20px 26px;margin-top:20px;display:flex;gap:24px;justify-content:space-between;align-items:center;flex-wrap:wrap;min-height:112px}
+.plate h2{margin:0 0 4px;font-size:1.35rem}.plate p{margin:0;max-width:68ch}
+.plate .btn{border-color:var(--bg);color:var(--bg)}.plate .btn:hover{background:var(--bg);color:var(--ink)}
+.band{padding-top:80px;scroll-margin-top:70px}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:40px;align-items:start}
+.two>*{min-width:0}
+.lede{color:var(--muted);max-width:60ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 34px;margin-bottom:22px;padding:16px 0;border-top:6px solid var(--predict);border-bottom:2px solid var(--predict)}
+.figs p{margin:0}.kpi .v{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums}.kpi .l{font-size:.85rem;color:var(--muted)}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+th{text-align:left;font-weight:800;padding:8px 12px 8px 0;border-bottom:3px solid var(--ink);white-space:nowrap}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--rule)}
+.note{font-size:.9rem;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}.note strong{color:var(--ink)}
+.empty{color:var(--muted)}
+.branches{display:grid;gap:18px;margin-bottom:12px}
+.branch{display:grid;grid-template-columns:90px 1fr 120px;gap:14px;align-items:center;font-weight:600}
+.branch .track{height:14px;border-radius:99px;background:var(--well)}
+.branch .fill{height:100%;border-radius:99px;min-width:14px}
+.branch span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rules{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}
+.rules li{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:20px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.rules strong{font-size:1.1rem}
+.tools{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;padding-top:32px;align-items:start}
+.line-nav{position:sticky;top:96px;list-style:none;margin:0;padding:0}
+.line-nav li{position:relative}
+.line-nav li::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:8px;background:var(--l)}
+.line-nav li:first-child::before{top:50%}.line-nav li:last-child::before{bottom:50%}
+.line-nav a{display:block;padding:14px 0 14px 36px;color:var(--muted);text-decoration:none;font-weight:600}
+.line-nav a::before{content:"";position:absolute;left:3px;top:50%;margin-top:-9px;width:18px;height:18px;border-radius:50%;background:var(--panel);border:4px solid var(--ink)}
+.line-nav a[aria-current]{color:var(--ink);font-weight:800}
+.line-nav a[aria-current]::before{background:var(--l)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:24px;min-width:0}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;align-items:start}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+fieldset{border:0;padding:0;margin:0 0 20px;min-width:0}
+legend{font-weight:800;margin-bottom:8px;padding:0}
+label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:.85rem;color:var(--muted);min-width:0}
+input,select{font:inherit;font-size:.95rem;width:100%;min-width:0;padding:8px 11px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);caret-color:var(--audit)}
+input::placeholder{color:var(--muted)}input:hover,select:hover{border-color:var(--ink)}
+input[type=checkbox]{width:18px;height:18px}
+.checkline{flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;color:var(--ink)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.result{display:none;scroll-margin-top:96px}.result.show{display:block;animation:in .35s cubic-bezier(.16,1,.3,1)}
+.result.show~.placeholder{display:none}
+@keyframes in{from{opacity:.2;transform:translateY(8px)}}
+.placeholder{color:var(--muted);text-align:center;padding:40px 8px;margin:0;border:2px dashed var(--rule);border-radius:10px}
+.big{font-size:3.6rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.ride{--p:0;--t:0;position:relative;height:64px;margin:12px 13px 8px}
+.ride::before,.ride .done{content:"";position:absolute;left:0;top:18px;height:10px;border-radius:99px}
+.ride::before{right:0;background:var(--well)}
+.ride .done{background:var(--predict);width:calc(var(--p)*1%);transition:width .9s cubic-bezier(.16,1,.3,1)}
+.ride .train{position:absolute;top:10px;left:calc(var(--p)*1%);width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--panel);border:7px solid var(--ink);transition:left .9s cubic-bezier(.16,1,.3,1)}
+.ride .gate{position:absolute;top:6px;height:34px;width:4px;background:var(--ink);left:calc(var(--t)*1%)}
+.ride .gate span{position:absolute;top:36px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.75rem;white-space:nowrap}
+.fork{display:block;width:100%;height:auto;margin-bottom:10px}
+.fork path{fill:none;stroke:var(--muted);stroke-width:5;stroke-dasharray:2 11;stroke-linecap:round;stroke-linejoin:round}
+.fork path.on{stroke:var(--respond);stroke-width:10;stroke-dasharray:600;animation:draw2 .9s cubic-bezier(.16,1,.3,1)}
+@keyframes draw2{from{stroke-dashoffset:600}}
+.fork circle{fill:var(--panel);stroke:var(--ink);stroke-width:4}.fork circle.on{fill:var(--respond)}
+.fork text{font:600 16px Overpass,sans-serif;fill:var(--ink)}
+.pill{display:inline-block;font-weight:800;font-size:.8rem;padding:2px 11px;border-radius:99px;border:2px solid currentColor}
+.pill:empty{display:none}
+.pill.LOW,.pill.FIGHT{color:var(--respond)}.pill.MEDIUM,.pill.REVIEW{color:var(--warn);border-style:dashed}.pill.HIGH{color:var(--risk);border-width:3px}.pill.CONCEDE{color:var(--muted);border-style:dotted}
+.ev-list{list-style:none;margin:10px 0 16px;padding:0}.ev-list:empty{margin:0}
+.ev-list li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font-size:.9rem}
+.ev-list .mark{width:18px;flex:none;text-align:center;font-weight:800}
+.present .mark{color:var(--respond)}.missing .mark{color:var(--risk)}
+.error{margin:12px 0 0;padding:10px 14px;border:2px solid var(--risk);border-radius:8px;color:var(--risk)}.error:empty{display:none}
+.lookup{display:flex;gap:10px;flex-wrap:wrap}.lookup input{flex:1;min-width:180px;width:auto}
+pre.json{background:var(--well);border-radius:10px;padding:16px;overflow:auto;max-height:420px;font-size:.8rem}
+.jk{color:var(--audit)}.js{color:var(--respond)}.jn{color:var(--predict)}
+.bar{display:inline-block;width:80px;height:8px;margin-right:10px;border-radius:99px;background:var(--well);overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%;background:var(--predict)}
+footer{margin-top:80px;border-top:3px solid var(--ink);padding-block:24px 48px;font-size:.85rem;color:var(--muted)}
+footer a{color:inherit;text-underline-offset:3px}
+.night{--bg:#0B1430;--panel:#131F42;--well:#223260;--ink:#F2F5F7;--muted:#B4C0DA;--rule:#34467A;--predict:#FF7A45;--respond:#35D6A0;--audit:#7DA2FF;color:var(--ink);background:var(--bg);padding-bottom:40px}
+html[data-theme="dark"] .night{--bg:#070C1C;--panel:#111A36}
+.night h1{font-size:clamp(2.5rem,6.2vw,5.2rem)}
+.night .btn.primary{background:var(--predict);border-color:var(--predict);color:#0B1430}
+.night .btn.primary:hover{background:var(--ink);border-color:var(--ink)}
+.night .plate{background:var(--ink);color:var(--bg)}
+.night .plate .btn{color:var(--bg);border-color:var(--bg)}.night .plate .btn:hover{background:var(--bg);color:var(--ink)}
+.night .map{margin-top:36px}
+.amb{fill:#fff;opacity:.9;pointer-events:none}
+#rider{pointer-events:none}#rider circle:first-child{fill:var(--ink);stroke:var(--predict);stroke-width:6}#rider circle:last-child{fill:var(--bg)}
+.vs{display:grid;gap:8px;margin-bottom:28px}
+.vs .branch{grid-template-columns:150px 1fr 64px}
+.grow{transform-origin:left;animation:grow 1.1s cubic-bezier(.16,1,.3,1)}
+@keyframes grow{from{transform:scaleX(.05)}}
+.chart{display:block;width:100%;height:auto;margin-bottom:20px}
+.chart path{fill:none;stroke:var(--predict);stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
+.chart line{stroke:var(--rule)}.chart circle{fill:var(--panel);stroke:var(--ink);stroke-width:3}.chart .ship{fill:var(--predict);stroke-width:5}
+.chart text{font:600 13px Overpass,sans-serif;fill:var(--muted)}
+input[type=range]{padding:0;border:0;background:transparent;margin:6px 0 16px}
+#costFigs{margin:0}#costFigs p{margin:0}
+@media(max-width:760px){.night h1{font-size:2.1rem}.night .btn{padding:10px 15px;font-size:.88rem}.plate{position:static}.maplist .plate{margin:4px 0 12px}.vs .branch{grid-template-columns:104px 1fr 54px}}
+@media(prefers-reduced-motion:reduce){.amb{display:none}}
+@media(max-width:900px){
+.two,.split{grid-template-columns:minmax(0,1fr)}
+.tools{grid-template-columns:minmax(0,1fr);gap:20px}
+.line-nav{position:static;display:flex;flex-wrap:wrap;gap:6px}
+.line-nav li::before,.line-nav a::before{display:none}
+.line-nav a{padding:6px 14px;border:2px solid var(--l);border-radius:99px}
+.line-nav a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+}
+@media(max-width:760px){
+.map{display:none}.maplist{display:block}
+.nav .wrap{column-gap:10px;padding-inline:16px}.brand{font-size:1rem}.views{order:3;margin:0 0 8px;width:100%}.status{margin-left:auto}.status span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.plate{min-height:0;padding:14px 18px;gap:10px}
+.rules li{grid-template-columns:1fr;gap:4px}
+.branch{grid-template-columns:76px 1fr 92px;font-size:.85rem}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 
-  header.hero{
-    display:flex; justify-content:space-between; align-items:flex-start; gap:20px;
-    flex-wrap:wrap; margin-bottom:22px;
-  }
-  .hero-text{ max-width:640px; }
-  .eyebrow{
-    font-family:inherit; font-size:11.5px; letter-spacing:.09em; text-transform:uppercase;
-    color:var(--accent); display:flex; align-items:center; gap:9px; margin-bottom:14px; font-weight:600;
-  }
-  .eyebrow::before{ content:""; width:20px; height:1px; background:var(--accent); display:inline-block; }
-  h1{ font-size:clamp(1.9rem,4.4vw,2.6rem); margin:0 0 10px; line-height:1.08; letter-spacing:-.01em; text-wrap:balance; }
-  .deck{ margin:0; color:var(--muted); font-size:1.02rem; max-width:56ch; text-wrap:balance; }
-
-  .hero-controls{ display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
-  .status{
-    display:flex; align-items:center; gap:8px; font-size:12px; padding:7px 12px; border-radius:99px;
-    border:1px solid var(--line); background:var(--surface); white-space:nowrap; box-shadow:var(--shadow);
-  }
-  .dot{ width:7px; height:7px; border-radius:99px; background:var(--muted); }
-  .dot.ok{ background:var(--good); } .dot.bad{ background:var(--risk); }
-  .theme-btn{
-    font:inherit; font-size:12px; padding:7px 12px; border-radius:99px; border:1px solid var(--line);
-    background:var(--surface); color:var(--ink); cursor:pointer; box-shadow:var(--shadow);
-  }
-  .theme-btn:hover{ border-color:var(--accent); }
-
-  .flow{
-    display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; gap:14px;
-    margin:26px 0 6px;
-  }
-  .flow .stage{
-    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    padding:16px 18px; box-shadow:var(--shadow);
-  }
-  .flow .stage .k{ font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:700; margin-bottom:6px; }
-  .flow .stage .t{ font-weight:600; margin-bottom:3px; }
-  .flow .stage .d{ font-size:.83rem; color:var(--muted); }
-  .flow .arrow{ display:flex; align-items:center; color:var(--muted); font-size:1.2rem; }
-  @media (max-width:640px){ .flow{ grid-template-columns:1fr; } .flow .arrow{ display:none; } }
-
-  section{ margin:46px 0; scroll-margin-top:24px; }
-  h2{
-    font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
-    margin:0 0 16px; display:flex; align-items:center; gap:10px; font-weight:700;
-  }
-  h2 .n{ color:var(--accent); font-family:inherit; }
-
-  .card{
-    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    padding:22px 24px; box-shadow:var(--shadow);
-  }
-  .grid{ display:grid; gap:14px; }
-  .kpis{ grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); }
-  .kpi{
-    background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px 18px;
-    border-left:3px solid var(--accent);
-  }
-  .kpi .v{ font-family:inherit; font-size:1.6rem; font-weight:700; }
-  .kpi .l{ font-size:.74rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-top:3px; }
-
-  table{ width:100%; border-collapse:collapse; font-size:.87rem; }
-  th{ text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); padding:9px 10px; border-bottom:1px solid var(--line); }
-  td{ padding:10px; border-bottom:1px solid var(--line); }
-  tbody tr:last-child td{ border-bottom:none; }
-
-  .stacked-bar{ display:flex; height:26px; border-radius:7px; overflow:hidden; border:1px solid var(--line); }
-  .stacked-bar span{ height:100%; }
-  .legend{ display:flex; gap:18px; flex-wrap:wrap; margin-top:12px; font-size:.83rem; }
-  .legend .item{ display:flex; align-items:center; gap:7px; }
-  .legend .swatch{ width:10px; height:10px; border-radius:3px; }
-
-  form{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:18px; }
-  label{ display:flex; flex-direction:column; gap:5px; font-size:.8rem; color:var(--muted); }
-  input, select{
-    font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:8px;
-    background:var(--surface-2); color:var(--ink);
-  }
-  input:focus, select:focus, button:focus-visible, .theme-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
-  .checkline{ flex-direction:row; align-items:center; gap:8px; }
-  button.primary{
-    font:inherit; font-weight:600; font-size:.92rem; background:var(--accent); color:#fff; border:none;
-    border-radius:9px; padding:11px 20px; cursor:pointer;
-  }
-  button.primary:hover{ opacity:.92; }
-  button.secondary{
-    font:inherit; font-size:.82rem; background:var(--surface-2); color:var(--ink); border:1px solid var(--line);
-    border-radius:8px; padding:7px 12px; cursor:pointer;
-  }
-
-  .pill{ display:inline-block; font-size:12px; font-weight:700; padding:4px 11px; border-radius:99px; }
-  .pill.LOW, .pill.FIGHT{ background:var(--good-soft); color:var(--good); }
-  .pill.MEDIUM, .pill.REVIEW{ background:var(--warn-soft); color:var(--warn); }
-  .pill.HIGH{ background:var(--risk-soft); color:var(--risk); }
-  .pill.CONCEDE{ background:var(--concede-soft); color:var(--concede); }
-
-  .result{ margin-top:18px; padding-top:18px; border-top:1px solid var(--line); display:none; }
-  .result.show{ display:block; }
-  .meter{ background:var(--surface-2); border:1px solid var(--line); border-radius:8px; height:24px; overflow:hidden; margin:10px 0; }
-  .meter-fill{ height:100%; background:var(--accent); display:flex; align-items:center; justify-content:flex-end; padding-right:9px; color:#fff; font-size:11px; transition:width .3s ease; }
-
-  .ev-list{ list-style:none; margin:14px 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:7px; }
-  .ev-list li{ display:flex; align-items:center; gap:9px; font-size:.87rem; padding:8px 11px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); }
-  .ev-list .mark{ font-weight:700; width:14px; text-align:center; }
-  .ev-list li.present .mark{ color:var(--good); }
-  .ev-list li.missing .mark{ color:var(--risk); }
-  .ev-list li.missing{ opacity:.7; }
-
-  .rationale{ font-size:.9rem; color:var(--muted); margin-top:6px; }
-  .rationale strong{ color:var(--ink); }
-  pre.json{
-    background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px;
-    font-size:.8rem; overflow-x:auto; max-height:300px; line-height:1.6;
-  }
-  .jk{ color:var(--accent); } .js{ color:var(--good); } .jn{ color:var(--warn); }
-  .empty{ color:var(--muted); font-size:.88rem; }
-  .row-inline{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  footer{ margin-top:44px; padding-top:20px; border-top:1px solid var(--line); font-size:.79rem; color:var(--muted); }
-  footer code{ background:var(--surface-2); padding:1px 5px; border-radius:4px; }
-  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+.night h1{font-size:clamp(2.3rem,4.2vw,3.6rem)}
+.night .hero{padding-top:28px}.night .map{margin-top:4px}.night .plate{margin-top:8px;min-height:96px;scroll-margin:80px 0 12px}
+.views{gap:0}.views a{position:relative;padding:20px 18px 6px}
+.views a::before{content:"";position:absolute;left:0;right:0;top:9px;height:5px;background:var(--predict)}
+.views a::after{content:"";position:absolute;left:50%;top:4px;width:15px;height:15px;margin-left:-8px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);box-sizing:border-box}
+.views a[aria-current]{background:none;color:var(--ink);font-weight:800}.views a[aria-current]::after{background:var(--predict)}
+.night.riding .maplist button[aria-pressed="true"]::before{background:var(--ink);border:6px solid var(--predict)}
+.chart{max-width:520px}.chart path{stroke-width:5}.chart text{font-size:12px}
+.fork .car{display:none;fill:var(--panel);stroke:var(--ink);stroke-width:5;offset-rotate:0deg;offset-distance:100%;animation:run .9s cubic-bezier(.16,1,.3,1)}
+.fork .car[style*="offset-path"]{display:block}
+@keyframes run{from{offset-distance:0%}}
+.ev-list svg.mark{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.present svg.mark{color:var(--respond)}.missing svg.mark{color:var(--risk)}
+@media(max-width:760px){.night h1{font-size:2.1rem}.table-scroll table{font-size:.78rem}.table-scroll th{white-space:normal}.table-scroll th,.table-scroll td{padding-right:6px}.views a{padding-top:20px}}
+#scoreFork path.on{stroke:var(--predict)}#scoreFork circle.on{fill:var(--predict)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="hero">
-    <div class="hero-text">
-      <div class="eyebrow">Razorpay AI Buildathon 2026 · Track 02 — AI Risk Manager</div>
-      <h1 class="display">Chargeback Shield</h1>
-      <p class="deck">Predicts which transactions will be disputed before they are. When a dispute is filed, assembles exactly the evidence its reason code requires and recommends fight, concede, or review — under a policy that never fabricates evidence and never guesses.</p>
-    </div>
-    <div class="hero-controls">
-      <div class="status" id="apiStatus"><span class="dot"></span><span>checking API…</span></div>
-      <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()">🌓 Toggle theme</button>
-    </div>
-  </header>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Primary"><div class="wrap">
+  <a class="brand" href="#home"><span class="roundel" aria-hidden="true"></span>Chargeback Shield</a>
+  <div class="views"><a href="#home" data-view="home">The line</a><a href="#score" data-view="app">Tools</a></div>
+  <div class="status" id="apiStatus" role="status"><span class="dot"></span><span>checking API…</span></div>
+  <button class="btn small" type="button" id="themeBtn" aria-label="Switch light or dark theme">Theme</button>
+</div></nav>
 
-  <div class="flow">
-    <div class="stage"><div class="k">Stage 1 · Predict</div><div class="t">Before the dispute is filed</div><div class="d">Score every transaction for dispute risk; a cheap intervention (email, short hold) on anything flagged.</div></div>
-    <div class="arrow">→</div>
-    <div class="stage"><div class="k">Stage 2 · Respond</div><div class="t">After the dispute is filed</div><div class="d">Assemble the required evidence and apply a fixed fight / concede / review policy — no LLM in the decision.</div></div>
+<main id="main">
+<div id="view-home">
+<header class="night"><div class="wrap hero">
+  <div class="hero-top">
+    <h1>Every payment travels a line. We watch both ends.</h1>
+    <div class="hero-side">
+      <p>Chargeback Shield scores a payment's dispute risk before anyone complains, then builds the evidence packet if they do. Every figure here comes from synthetic data.</p>
+      <div class="row"><button type="button" class="btn primary" id="rideBtn">Ride a live payment</button><a class="btn" href="#score">Score your own</a></div>
+    </div>
   </div>
+  <svg class="map" viewBox="0 0 1100 390" aria-label="Route map of a payment. Choose a station to read what happens there."><path class="ln predict" d="M60 150H600"/><path class="ln respond" d="M600 150H990M880 150L940 70H990M880 150L940 230H990"/><path class="ln audit" d="M340 150V290L380 330H980M800 150V330"/><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="payment" style="--l:var(--predict)"><circle class="hit" cx="60" cy="150" r="26"/><circle class="mk" cx="60" cy="150" r="11"/><text x="60" y="186" text-anchor="middle">Payment</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="features" style="--l:var(--predict)"><circle class="hit" cx="200" cy="150" r="26"/><circle class="mk" cx="200" cy="150" r="11"/><text x="200" y="124" text-anchor="middle">History</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="score" style="--l:var(--predict)"><circle class="hit" cx="340" cy="150" r="26"/><circle class="mk" cx="340" cy="150" r="11"/><text x="340" y="124" text-anchor="middle">Risk score</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="intervene" style="--l:var(--predict)"><circle class="hit" cx="470" cy="150" r="26"/><circle class="mk" cx="470" cy="150" r="11"/><text x="470" y="186" text-anchor="middle">Intervene</text></g><g class="stn hub" tabindex="0" role="button" aria-pressed="false" data-stn="dispute" style="--l:var(--ink)"><circle class="hit" cx="600" cy="150" r="26"/><circle class="mk" cx="600" cy="150" r="17"/><text x="600" y="116" text-anchor="middle">Dispute filed</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="reason" style="--l:var(--respond)"><circle class="hit" cx="700" cy="150" r="26"/><circle class="mk" cx="700" cy="150" r="11"/><text x="700" y="186" text-anchor="middle">Reason code</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="evidence" style="--l:var(--respond)"><circle class="hit" cx="800" cy="150" r="26"/><circle class="mk" cx="800" cy="150" r="11"/><text x="800" y="124" text-anchor="middle">Evidence</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="fight" style="--l:var(--respond)"><circle class="hit" cx="990" cy="70" r="26"/><circle class="mk" cx="990" cy="70" r="11"/><text x="1012" y="76" text-anchor="start">Fight</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="review" style="--l:var(--respond)"><circle class="hit" cx="990" cy="150" r="26"/><circle class="mk" cx="990" cy="150" r="11"/><text x="1012" y="156" text-anchor="start">Review</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="concede" style="--l:var(--respond)"><circle class="hit" cx="990" cy="230" r="26"/><circle class="mk" cx="990" cy="230" r="11"/><text x="1012" y="236" text-anchor="start">Concede</text></g><g class="stn" tabindex="0" role="button" aria-pressed="false" data-stn="audit" style="--l:var(--audit)"><circle class="hit" cx="600" cy="330" r="26"/><circle class="mk" cx="600" cy="330" r="11"/><text x="600" y="366" text-anchor="middle">Audit log</text></g><g id="rider" style="display:none"><circle r="19"/><circle r="7"/></g><text class="linename" x="60" y="104" style="fill:var(--predict)">Predict line</text><text class="linename" x="670" y="104" style="fill:var(--respond)">Respond line</text><text class="linename" x="384" y="368" style="fill:var(--audit)">Audit line</text></svg><ul class="maplist"><li style="--l:var(--predict)"><button type="button" aria-pressed="false" data-stn="payment">Payment</button></li><li style="--l:var(--predict)"><button type="button" aria-pressed="false" data-stn="features">History</button></li><li style="--l:var(--predict)"><button type="button" aria-pressed="false" data-stn="score">Risk score</button></li><li style="--l:var(--predict)"><button type="button" aria-pressed="false" data-stn="intervene">Intervene</button></li><li style="--l:var(--ink)"><button type="button" aria-pressed="false" data-stn="dispute">Dispute filed</button></li><li style="--l:var(--respond)"><button type="button" aria-pressed="false" data-stn="reason">Reason code</button></li><li style="--l:var(--respond)"><button type="button" aria-pressed="false" data-stn="evidence">Evidence</button></li><li style="--l:var(--respond)"><button type="button" aria-pressed="false" data-stn="fight">Fight</button></li><li style="--l:var(--respond)"><button type="button" aria-pressed="false" data-stn="review">Review</button></li><li style="--l:var(--respond)"><button type="button" aria-pressed="false" data-stn="concede">Concede</button></li><li style="--l:var(--audit)"><button type="button" aria-pressed="false" data-stn="audit">Audit log</button></li></ul>
+  <div class="plate" aria-live="polite"><div><h2 id="plateName"></h2><p id="plateText"></p></div><a class="btn" id="plateLink" href="#score">Try it</a></div>
+</div></header>
 
-  <section id="metrics-section">
-    <h2><span class="n">§1</span> Model performance — held-out test set</h2>
-    <div class="card">
-      <div class="grid kpis" id="kpiGrid"><p class="empty">Loading /metrics…</p></div>
-      <div style="margin-top:20px;">
-        <table>
-          <thead><tr><th>Recall floor</th><th>Achieved recall</th><th>Precision at that point</th><th>Threshold</th></tr></thead>
-          <tbody id="tradeoffBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
-        </table>
-      </div>
-      <p class="rationale" id="metricsNote"></p>
-    </div>
-  </section>
+<section class="wrap band two" id="performance">
+  <div><h2>How well the Predict line performs</h2><p class="lede">Measured on a held-out test set of synthetic data, with the precision and recall tradeoff shown alongside.</p></div>
+  <div>
+    <div class="figs" id="kpiGrid"><p class="empty">Loading metrics. A sleeping server can take up to a minute.</p></div>
+    <div id="versus"></div>
+    <div id="curve"></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Recall floor</th><th>Achieved recall</th><th>Precision there</th><th>Threshold</th></tr></thead>
+      <tbody id="tradeoffBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+    <p class="note" id="metricsNote"></p>
+  </div>
+</section>
 
-  <section>
-    <h2><span class="n">§2</span> Evidence-packet engine — batch results</h2>
-    <div class="card">
-      <div id="packetBars"><p class="empty">Loading /packet-metrics…</p></div>
-    </div>
-  </section>
+<section class="wrap band two" id="costSection" hidden>
+  <div><h2>What does a false alarm cost you?</h2><p class="lede">Drag the assumed cost of flagging a good customer. The cheapest threshold moves with it. A missed dispute is assumed to lose the full disputed amount, with nothing recovered. Synthetic data; the shipped default stays the precision floor.</p></div>
+  <div class="panel">
+    <label for="costRange">Assumed cost of one false alarm: <output id="costOut"></output></label>
+    <input type="range" id="costRange" min="0" step="1" value="2">
+    <div class="figs" id="costFigs" aria-live="polite"></div>
+  </div>
+</section>
 
-  <section>
-    <h2><span class="n">§3</span> Score a transaction</h2>
-    <div class="card">
-      <form id="scoreForm">
-        <label>Amount (₹)<input type="number" name="amount" value="4200" step="1" required></label>
-        <label>Category
-          <select name="category"><option value="digital">digital</option><option value="physical">physical</option></select>
-        </label>
-        <label class="checkline"><input type="checkbox" name="delivery_confirmed"> Delivery confirmed</label>
-        <label class="checkline"><input type="checkbox" name="is_subscription"> Subscription</label>
-        <label>IP country<input type="text" name="ip_country" value="US"></label>
-        <label>Billing country<input type="text" name="billing_country" value="IN"></label>
-        <label>Customer txns (90d)<input type="number" name="customer_txn_count_90d" value="0"></label>
-        <label>Customer disputes (lifetime)<input type="number" name="customer_dispute_count_lifetime" value="0"></label>
-        <label>Customer refunds (90d)<input type="number" name="customer_refund_count_90d" value="0"></label>
-        <label>Customer avg amount (90d)<input type="number" name="customer_avg_amount_90d" value="0"></label>
-        <label>Merchant dispute rate (90d)<input type="number" name="merchant_dispute_rate_90d" value="0.09" step="0.01" min="0" max="1"></label>
-        <label>Merchant txns seen (90d)<input type="number" name="merchant_txn_count_90d" value="120"></label>
-        <label>Threshold mode
-          <select name="threshold_mode"><option value="precision_floor">precision floor (default)</option><option value="cost">cost-based</option></select>
-        </label>
-      </form>
-      <button class="primary" onclick="submitScore(event)">Score transaction</button>
-      <div class="result" id="scoreResult">
-        <p><span class="pill" id="riskBandPill">—</span> <span id="riskProbText" class="rationale"></span></p>
-        <div class="meter"><div class="meter-fill" id="riskMeter" style="width:0%">0%</div></div>
-        <p style="margin-top:10px;"><span class="pill" id="guardrailPill">—</span> <span id="decisionText" class="rationale"></span></p>
-        <ul class="ev-list" id="guardrailReasons"></ul>
-        <p class="rationale" style="margin-top:12px;"><strong>Why:</strong></p>
-        <ul class="ev-list" id="factorList"></ul>
-      </div>
-    </div>
-  </section>
+<section class="wrap band two">
+  <div><h2>Where disputes end up</h2><p class="lede">The policy engine run over every synthetic dispute. Weak evidence is conceded or sent to a person.</p></div>
+  <div id="packetBars"><p class="empty">Loading…</p></div>
+</section>
 
-  <section>
-    <h2><span class="n">§4</span> Generate an evidence packet</h2>
-    <div class="card">
-      <form id="packetForm">
-        <label>Sample disputed transaction
-          <select name="transaction_id" id="sampleSelect"><option>Loading…</option></select>
-        </label>
-        <label>Reason code<input type="text" name="reason_code" id="reasonCodeField" readonly></label>
-        <label>Disputed amount (₹)<input type="number" name="amount" id="amountField" readonly></label>
-      </form>
-      <button class="primary" onclick="submitPacket(event)">Generate packet</button>
-      <div class="result" id="packetResult">
-        <p><span class="pill" id="recPill">—</span> <span class="rationale" id="completenessText"></span></p>
-        <ul class="ev-list" id="evList"></ul>
-        <p class="rationale"><strong>Policy rationale (authoritative):</strong> <span id="rationaleText"></span></p>
-        <p class="rationale" id="narrativeBlock" style="display:none;"><strong>AI-drafted summary (cosmetic only):</strong> <span id="narrativeText"></span></p>
-        <p class="row-inline" style="margin-top:10px;"><span class="rationale">audit id:</span> <code class="mono" id="auditIdOut"></code>
-          <button class="secondary" onclick="copyAuditId(event)">Use in audit lookup ↓</button></p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2><span class="n">§5</span> Audit trail lookup</h2>
-    <div class="card">
-      <form id="auditForm">
-        <label>Audit ID<input type="text" name="audit_id" id="auditIdInput" placeholder="e.g. score-TXN000010"></label>
-      </form>
-      <button class="primary" onclick="lookupAudit(event)">Look up</button>
-      <div class="result" id="auditResult"><pre class="json mono" id="auditJson"></pre></div>
-    </div>
-  </section>
-
-  <section>
-    <h2><span class="n">§6</span> Merchant risk rollup</h2>
-    <div class="card">
-      <div id="merchantRollup"><p class="empty">Loading /merchants/rollup…</p></div>
-    </div>
-  </section>
-
-  <footer>
-    All figures come from a fully synthetic dataset (<code>src/data_gen.py</code>) — see <code>reports/model_card.md</code> for the full disclaimer.
-    Run <code>python -m scripts.train</code>, <code>python -m scripts.evaluate_packets</code>, and <code>python -m scripts.merchant_rollup</code> to regenerate.
-  </footer>
+<section class="wrap band two">
+  <div><h2>Rules of the network</h2></div>
+  <ul class="rules">
+    <li><strong>The policy decides</strong><span>Fight, concede or review comes from a fixed reason-code policy. A language model may only phrase a summary.</span></li>
+    <li><strong>Every stop is logged</strong><span>Each score and packet goes to an append-only audit log, retrievable by ID.</span></li>
+    <li><strong>Unsure goes to a person</strong><span>A guardrail routes borderline or out-of-range scores to human review.</span></li>
+    <li><strong>What it runs on</strong><span>Python, FastAPI, a scikit-learn gradient boosting model, pytest and Docker.</span></li>
+  </ul>
+</section>
 </div>
+
+<div id="view-app" class="wrap tools" hidden>
+  <ul class="line-nav" aria-label="Tools">
+    <li style="--l:var(--predict)"><a href="#score">Score</a></li>
+    <li style="--l:var(--respond)"><a href="#packet">Evidence</a></li>
+    <li style="--l:var(--audit)"><a href="#audit">Audit</a></li>
+    <li style="--l:var(--ink)"><a href="#merchants">Merchants</a></li>
+  </ul>
+  <div>
+    <section id="score">
+      <h2>Score a transaction</h2><p class="lede">Start from a sample or enter your own details.</p>
+      <div class="split">
+        <div class="panel"><div class="presets">Try:
+        <button type="button" class="btn small" data-preset="risky">Risky digital order</button>
+        <button type="button" class="btn small" data-preset="trusted">Trusted repeat buyer</button>
+        <button type="button" class="btn small" data-preset="reset">Reset</button>
+      </div>
+      <form id="scoreForm">
+        <fieldset><legend>Order</legend><div class="fields">
+          <label>Amount (₹)<input type="number" name="amount" value="4200" step="any" min="0.01" required></label>
+          <label>Category<select name="category"><option value="digital">digital</option><option value="physical">physical</option></select></label>
+          <label>IP country<input type="text" name="ip_country" value="US"></label>
+          <label>Billing country<input type="text" name="billing_country" value="IN"></label>
+          <label class="checkline"><input type="checkbox" name="delivery_confirmed"> Delivery confirmed</label>
+          <label class="checkline"><input type="checkbox" name="is_subscription"> Subscription</label>
+        </div></fieldset>
+        <fieldset><legend>Customer history</legend><div class="fields">
+          <label>Transactions (90d)<input type="number" name="customer_txn_count_90d" value="0" min="0"></label>
+          <label>Disputes (lifetime)<input type="number" name="customer_dispute_count_lifetime" value="0" min="0"></label>
+          <label>Refunds (90d)<input type="number" name="customer_refund_count_90d" value="0" min="0"></label>
+          <label>Average amount (90d)<input type="number" name="customer_avg_amount_90d" value="0" step="any" min="0"></label>
+        </div></fieldset>
+        <fieldset><legend>Merchant and decision</legend><div class="fields">
+          <label>Dispute rate (90d, 0 to 1)<input type="number" name="merchant_dispute_rate_90d" value="0.09" step="any" min="0" max="1"></label>
+          <label>Transactions seen (90d)<input type="number" name="merchant_txn_count_90d" value="120" min="0"></label>
+          <label>Threshold mode<select name="threshold_mode"><option value="precision_floor">precision floor (default)</option><option value="cost">cost-based</option></select></label>
+        </div></fieldset>
+        <button type="submit" class="btn primary">Score transaction</button>
+        <p class="error" id="scoreError" role="alert"></p>
+      </form></div>
+        <div class="panel" aria-live="polite">
+          <div class="result" id="scoreResult">
+            <div class="big" id="riskPct">0%</div>
+            <p style="margin:8px 0 0"><span class="pill" id="riskBandPill"></span></p>
+            <svg class="fork" id="scoreFork" viewBox="0 0 390 150" aria-hidden="true"><path data-b="INTERVENE" d="M20 75H120L170 25H260"/><path data-b="PASS" d="M20 75H260"/><path data-b="HUMAN" d="M20 75H120L170 125H260"/><circle cx="20" cy="75" r="9"/><circle data-b="INTERVENE" cx="260" cy="25" r="10"/><circle data-b="PASS" cx="260" cy="75" r="10"/><circle data-b="HUMAN" cx="260" cy="125" r="10"/><text x="280" y="31">Intervene</text><text x="280" y="81">Pass</text><text x="280" y="131">Human review</text><circle class="car" r="8"/></svg>
+            <p class="note" id="stopText"></p>
+            <p class="note" id="riskProbText"></p>
+            <p class="note"><span class="pill" id="guardrailPill"></span> <span id="decisionText"></span></p>
+            <ul class="ev-list" id="guardrailReasons"></ul>
+            <h3 style="margin-top:16px">What pulled the score</h3>
+            <ul class="ev-list" id="factorList"></ul>
+            <button type="button" class="btn small" data-audit="score">View audit record</button>
+          </div>
+          <p class="placeholder">Score a payment to send it down the line.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="packet" hidden>
+      <h2>Build an evidence packet</h2><p class="lede">Pick a sample dispute. The engine collects what its reason code requires.</p>
+      <div class="split">
+        <div class="panel"><form id="packetForm">
+        <fieldset><div class="fields">
+          <label style="grid-column:1/-1">Sample disputed transaction<select name="transaction_id" id="sampleSelect"><option value="">Loading…</option></select></label>
+          <label style="grid-column:1/-1">Reason code<input type="text" name="reason_code" id="reasonCodeField" readonly></label>
+          <label>Disputed amount (₹)<input type="number" name="amount" id="amountField" readonly></label>
+        </div></fieldset>
+        <button type="submit" class="btn primary">Generate packet</button>
+        <p class="error" id="packetError" role="alert"></p>
+      </form></div>
+        <div class="panel" aria-live="polite">
+          <div class="result" id="packetResult">
+            <svg class="fork" id="packetFork" viewBox="0 0 390 150" aria-hidden="true"><path data-b="FIGHT" d="M20 75H120L170 25H260"/><path data-b="REVIEW" d="M20 75H260"/><path data-b="CONCEDE" d="M20 75H120L170 125H260"/><circle cx="20" cy="75" r="9"/><circle data-b="FIGHT" cx="260" cy="25" r="10"/><circle data-b="REVIEW" cx="260" cy="75" r="10"/><circle data-b="CONCEDE" cx="260" cy="125" r="10"/><text x="280" y="31">Fight</text><text x="280" y="81">Review</text><text x="280" y="131">Concede</text><circle class="car" r="8"/></svg>
+            <p style="margin:0"><span class="pill" id="recPill"></span></p>
+            <p class="note" id="completenessText"></p>
+            <ul class="ev-list" id="evList"></ul>
+            <p class="note"><strong>Policy rationale (authoritative):</strong> <span id="rationaleText"></span></p>
+            <p class="note" id="narrativeBlock" style="display:none"><strong>AI-drafted summary (cosmetic only):</strong> <span id="narrativeText"></span></p>
+            <p class="note">Audit ID: <code id="auditIdOut"></code></p>
+            <button type="button" class="btn small" data-audit="packet">View audit record</button>
+          </div>
+          <p class="placeholder">The branch taken and the evidence checklist appear here.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="audit" hidden>
+      <h2>Audit trail</h2><p class="lede">Look up any score or packet by its audit ID.</p>
+      <div class="panel">
+        <form id="auditForm" class="lookup">
+          <input type="text" id="auditIdInput" name="audit_id" aria-label="Audit ID" placeholder="e.g. score-TXN000010" required>
+          <button type="submit" class="btn primary">Look up</button>
+        </form>
+        <div class="result" id="auditResult" aria-live="polite"><pre class="json mono" id="auditJson"></pre></div>
+      </div>
+    </section>
+
+    <section id="merchants" hidden>
+      <h2>Merchant risk</h2><p class="lede">Merchants with chronically high dispute rates.</p>
+      <div class="panel" id="merchantRollup"><p class="empty">Loading…</p></div>
+    </section>
+  </div>
+</div>
+</main>
+
+<footer><div class="wrap">All figures come from a fully synthetic dataset (<code>src/data_gen.py</code>); see <code>reports/model_card.md</code>. <a href="https://github.com/MaulshreeJ/Chargeback-shield">Source on GitHub</a>.</div></footer>
 
 <script>
 const $ = (sel) => document.querySelector(sel);
+const esc = (v) => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const ICONS = {yes:['M3 8.5 6.5 12 13 4.5','present'], no:['M4 4l8 8M12 4l-8 8','missing'], warn:['M8 3v6M8 12.5v.5','flag'], up:['M8 13V3M4 7l4-4 4 4','raises risk'], down:['M8 3v10M4 9l4 4 4-4','lowers risk']};
+const icon = k => `<svg class="mark" viewBox="0 0 16 16" role="img" aria-label="${ICONS[k][1]}"><path d="${ICONS[k][0]}"/></svg>`;
 
 // ---- theme ----
-(function initTheme(){
-  try{
-    const saved = localStorage.getItem('cs-theme');
-    if(saved) document.documentElement.setAttribute('data-theme', saved);
-  }catch(e){}
-})();
-function toggleTheme(){
-  const cur = document.documentElement.getAttribute('data-theme');
+$('#themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
   const next = cur === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   try{ localStorage.setItem('cs-theme', next); }catch(e){}
+});
+
+// ---- views: story page and tool workspace, both in this file ----
+const TOOLS = ['score','packet','audit','merchants'];
+function route(){
+  const hash = location.hash.slice(1);
+  if(hash === 'main') return;
+  const tool = TOOLS.includes(hash) ? hash : null;
+  $('#view-home').hidden = !!tool;
+  $('#view-app').hidden = !tool;
+  TOOLS.forEach(t => { $('#' + t).hidden = t !== tool; });
+  document.querySelectorAll('[data-view]').forEach(a => a.toggleAttribute('aria-current', a.dataset.view === (tool ? 'app' : 'home')));
+  document.querySelectorAll('.line-nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + tool));
+  requestAnimationFrame(() => window.scrollTo({top:0, behavior:'instant'}));
 }
+addEventListener('hashchange', route);
+route();
+
+// ---- route map stations ----
+const STATIONS = {
+  payment:['Payment','A transaction arrives with its amount, category, countries and delivery status.','#score'],
+  features:['History','Customer and merchant history is added, using only what was known at that moment.','#score'],
+  score:['Risk score','A gradient boosting model estimates the chance this payment will be disputed, and shows which factors moved it.','#score'],
+  intervene:['Intervene','Flagged payments get a cheap step such as a confirmation email or a short hold, not a decline.','#score'],
+  dispute:['Dispute filed','The interchange: the Predict line ends and the Respond line begins when a cardholder disputes.','#packet'],
+  reason:['Reason code','The card network reason code determines which evidence is required.','#packet'],
+  evidence:['Evidence','The engine collects the required items and marks what is missing. Nothing is invented.','#packet'],
+  fight:['Fight','The evidence is strong enough to contest the dispute.','#packet'],
+  review:['Review','Cases the policy cannot settle go to a person.','#packet'],
+  concede:['Concede','Evidence is too weak to contest, so the policy says to accept the dispute.','#packet'],
+  audit:['Audit log','Every score and packet is written to an append-only log you can look up by ID.','#audit'],
+};
+function selectStation(key){
+  const [name, text, link] = STATIONS[key];
+  $('#plateName').textContent = name; $('#plateText').textContent = text; $('#plateLink').href = link;
+  document.querySelectorAll('[data-stn]').forEach(el => el.setAttribute('aria-pressed', el.dataset.stn === key));
+  placePlate(key);
+}
+const plate = $('.plate'), phone = matchMedia('(max-width:760px)');
+function placePlate(key){
+  const item = phone.matches && document.querySelector('.maplist [data-stn="' + key + '"]');
+  if(item) item.parentElement.append(plate); else $('.maplist').after(plate);
+}
+phone.addEventListener('change', () => placePlate(document.querySelector('[data-stn][aria-pressed="true"]').dataset.stn));
+document.querySelectorAll('[data-stn]').forEach(el => {
+  el.addEventListener('click', () => selectStation(el.dataset.stn));
+  el.addEventListener('keydown', e => { if(el.tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); selectStation(el.dataset.stn); } });
+});
+selectStation('score');
 
 // ---- tiny JSON syntax highlighter (no external libs) ----
 function highlightJson(obj){
-  const str = JSON.stringify(obj, null, 2);
-  const escaped = str.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-  return escaped.replace(/(&quot;.*?&quot;)(:?)|(\btrue\b|\bfalse\b|\bnull\b)|(-?\d+\.?\d*)/g, (m, str1, colon, bool, num) => {
-    if(str1){
-      const cls = colon ? 'jk' : 'js';
-      return `<span class="${cls}">${str1}</span>${colon || ''}`;
-    }
-    if(bool !== undefined) return `<span class="jn">${bool}</span>`;
-    if(num !== undefined) return `<span class="jn">${num}</span>`;
-    return m;
-  }).replace(/"/g, '&quot;');
+  const str = JSON.stringify(obj, null, 2).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  return str.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, (m, s, colon) => {
+    if(s) return `<span class="${colon ? 'jk' : 'js'}">${s}</span>${colon || ''}`;
+    return `<span class="jn">${m}</span>`;
+  });
 }
+
+// runs a request with a busy button and an inline error message
+async function withBusy(form, errorEl, message, task){
+  const btn = form.querySelector('button[type="submit"]');
+  if(errorEl) errorEl.textContent = '';
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  try{ await task(); }
+  catch(e){ if(errorEl) errorEl.textContent = message; }
+  finally{ btn.disabled = false; btn.removeAttribute('aria-busy'); }
+}
+
+async function getJson(url, options){
+  const r = await fetch(url, options);
+  if(!r.ok) throw new Error(r.status);
+  return r.json();
+}
+const post = (url, body) => getJson(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
 
 async function checkHealth(){
   const el = $('#apiStatus');
   try{
-    const r = await fetch('/health');
-    if(r.ok){ el.innerHTML = '<span class="dot ok"></span><span>API online</span>'; }
-    else throw new Error();
+    await getJson('/health');
+    el.innerHTML = '<span class="dot ok"></span><span>API online</span>';
   }catch(e){ el.innerHTML = '<span class="dot bad"></span><span>API unreachable</span>'; }
 }
 
 async function loadMetrics(){
   try{
-    const r = await fetch('/metrics');
-    if(!r.ok) throw new Error('not trained yet');
-    const m = await r.json();
-    $('#kpiGrid').innerHTML = `
-      <div class="kpi"><div class="v">${(m.precision*100).toFixed(1)}%</div><div class="l">Precision</div></div>
-      <div class="kpi"><div class="v">${(m.recall*100).toFixed(1)}%</div><div class="l">Recall</div></div>
-      <div class="kpi"><div class="v">${m.pr_auc.toFixed(3)}</div><div class="l">PR-AUC</div></div>
-      <div class="kpi"><div class="v">${m.roc_auc.toFixed(3)}</div><div class="l">ROC-AUC</div></div>
-      <div class="kpi"><div class="v">${(m.dispute_rate_test_set*100).toFixed(1)}%</div><div class="l">Test set dispute rate</div></div>
-    `;
+    const m = await getJson('/metrics');
+    $('#kpiGrid').innerHTML = [
+      [pct(m.precision), 'Precision'],
+      [pct(m.recall), 'Recall'],
+      [pct(m.dispute_rate_test_set), 'Test set dispute rate'],
+    ].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
     $('#tradeoffBody').innerHTML = (m.operating_points || []).map(p => `
-      <tr><td>&ge; ${(p.recall_floor*100).toFixed(0)}%</td><td>${(p.achieved_recall*100).toFixed(1)}%</td><td>${(p.precision*100).toFixed(1)}%</td><td class="mono">${p.threshold.toFixed(4)}</td></tr>
+      <tr><td>&ge; ${pct(p.recall_floor, 0)}</td><td>${pct(p.achieved_recall)}</td><td>${pct(p.precision)}</td><td class="mono">${p.threshold.toFixed(4)}</td></tr>
     `).join('');
-    const tp = m.target_precision_used != null ? ` Operating point targets ${(m.target_precision_used*100).toFixed(0)}% precision (a business choice — the flagged-transaction action is cheap, so recall was favored).` : '';
+    const tp = m.target_precision_used != null ? ` Operating point targets ${pct(m.target_precision_used, 0)} precision (a business choice: the flagged-transaction action is cheap, so recall was favored).` : '';
     $('#metricsNote').textContent = (m.note || '') + tp;
+    drawPerformance(m);
   }catch(e){
-    $('#kpiGrid').innerHTML = '<p class="empty">No metrics yet — run <code>python -m scripts.train</code> first.</p>';
+    $('#kpiGrid').innerHTML = '<p class="empty">No metrics yet. Run <code>python -m scripts.train</code> first.</p>';
+    $('#tradeoffBody').innerHTML = '<tr><td colspan="4" class="empty">Not available.</td></tr>';
   }
 }
 
 async function loadPacketMetrics(){
   try{
-    const r = await fetch('/packet-metrics');
-    if(!r.ok) throw new Error('not evaluated yet');
-    const m = await r.json();
+    const m = await getJson('/packet-metrics');
     const b = m.recommendation_breakdown || {};
     const total = m.disputed_transactions || 1;
-    const rows = [
-      ['FIGHT', b.FIGHT || 0, 'var(--good)'],
-      ['REVIEW', b.REVIEW || 0, 'var(--warn)'],
-      ['CONCEDE', b.CONCEDE || 0, 'var(--concede)'],
-    ];
-    const bar = rows.map(([label, count, color]) => `<span style="width:${(count/total*100).toFixed(2)}%; background:${color};"></span>`).join('');
-    const legend = rows.map(([label, count, color]) => `
-      <div class="item"><span class="swatch" style="background:${color}"></span>${label} — ${count} (${(count/total*100).toFixed(0)}%)</div>
-    `).join('');
+    const rows = [['FIGHT','var(--respond)'], ['REVIEW','var(--warn)'], ['CONCEDE','var(--muted)']]
+      .map(([label, color]) => [label, b[label] || 0, color]);
     $('#packetBars').innerHTML = `
-      <div class="stacked-bar">${bar}</div>
-      <div class="legend">${legend}</div>
-      <p class="rationale" style="margin-top:14px;">Across ${total} disputed transactions — ${(m.avg_completeness_ratio*100).toFixed(1)}% average evidence completeness, ${(m.packets_fully_complete_pct*100).toFixed(1)}% of packets fully complete.</p>
+      <div class="branches">${rows.map(([l, n, c]) => `<div class="branch"><span>${l[0] + l.slice(1).toLowerCase()}</span><div class="track"><div class="fill" style="width:${(n/total*100).toFixed(1)}%;background:${c}"></div></div><span>${n} (${pct(n/total, 0)})</span></div>`).join('')}</div>
+      <p class="note">Across ${total} disputed transactions: ${pct(m.avg_completeness_ratio)} average evidence completeness, ${pct(m.packets_fully_complete_pct)} of packets fully complete.</p>
     `;
   }catch(e){
-    $('#packetBars').innerHTML = '<p class="empty">No packet metrics yet — run <code>python -m scripts.evaluate_packets</code> first.</p>';
+    $('#packetBars').innerHTML = '<p class="empty">No packet metrics yet. Run <code>python -m scripts.evaluate_packets</code> first.</p>';
   }
 }
 
 let sampleDisputes = [];
 async function loadSampleDisputes(){
   try{
-    const r = await fetch('/sample-disputes');
-    sampleDisputes = await r.json();
-    const sel = $('#sampleSelect');
-    sel.innerHTML = sampleDisputes.map(d => `<option value="${d.transaction_id}">${d.transaction_id} — ${d.reason_code} — ₹${d.amount}</option>`).join('');
+    sampleDisputes = await getJson('/sample-disputes');
+    $('#sampleSelect').innerHTML = sampleDisputes.map(d => `<option value="${esc(d.transaction_id)}">${esc(d.transaction_id)} · ₹${esc(d.amount)} · ${esc(d.reason_code.replace(/_/g,' '))}</option>`).join('');
     onSampleChange();
-    sel.addEventListener('change', onSampleChange);
   }catch(e){
-    $('#sampleSelect').innerHTML = '<option>No synthetic data yet — run scripts.train</option>';
+    $('#sampleSelect').innerHTML = '<option value="">No synthetic data yet. Run scripts.train</option>';
   }
 }
 function onSampleChange(){
-  const id = $('#sampleSelect').value;
-  const d = sampleDisputes.find(x => x.transaction_id === id);
+  const d = sampleDisputes.find(x => x.transaction_id === $('#sampleSelect').value);
   if(d){ $('#reasonCodeField').value = d.reason_code; $('#amountField').value = d.amount; }
 }
+$('#sampleSelect').addEventListener('change', onSampleChange);
 
-async function submitScore(e){
-  e.preventDefault();
-  const f = new FormData($('#scoreForm'));
-  const payload = {
-    transaction_id: 'TXN-DASH-' + Date.now(),
-    customer_id: 'CUST-DASH', merchant_id: 'MERC-DASH',
-    amount: parseFloat(f.get('amount')), currency: 'INR',
-    timestamp: new Date().toISOString(),
-    category: f.get('category'),
-    delivery_confirmed: f.get('delivery_confirmed') === 'on',
-    is_subscription: f.get('is_subscription') === 'on',
-    ip_country: f.get('ip_country'), billing_country: f.get('billing_country'),
-    customer_txn_count_90d: parseInt(f.get('customer_txn_count_90d') || 0),
-    customer_dispute_count_lifetime: parseInt(f.get('customer_dispute_count_lifetime') || 0),
-    customer_refund_count_90d: parseInt(f.get('customer_refund_count_90d') || 0),
-    customer_avg_amount_90d: parseFloat(f.get('customer_avg_amount_90d') || 0),
-    merchant_dispute_rate_90d: parseFloat(f.get('merchant_dispute_rate_90d') || 0),
-    merchant_txn_count_90d: parseInt(f.get('merchant_txn_count_90d') || 0),
-  };
-  const mode = f.get('threshold_mode') || 'precision_floor';
-  const r = await fetch('/score?threshold_mode=' + encodeURIComponent(mode), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-  if(!r.ok){ alert('Score failed — is the model trained? Run python -m scripts.train'); return; }
-  const s = await r.json();
-  $('#scoreResult').classList.add('show');
-  $('#riskBandPill').textContent = s.risk_band;
-  $('#riskBandPill').className = 'pill ' + s.risk_band;
-  $('#riskProbText').textContent = `dispute probability: ${(s.dispute_probability*100).toFixed(1)}% · audit id: score-${payload.transaction_id}`;
-  const pct = (s.dispute_probability*100).toFixed(1);
-  $('#riskMeter').style.width = pct + '%';
-  $('#riskMeter').textContent = pct + '%';
-  $('#factorList').innerHTML = (s.top_factors || []).map(f => {
-    const up = f.contribution >= 0;
-    const label = FEATURE_LABELS[f.feature] || f.feature.replace(/_/g, ' ');
-    return `<li class="${up ? 'missing' : 'present'}"><span class="mark">${up ? '↑' : '↓'}</span> ${label} <span class="mono" style="margin-left:auto; color:var(--muted); font-size:.78rem;">${(f.contribution*100).toFixed(1)}pp</span></li>`;
-  }).join('') || '<li class="rationale" style="background:none; border:none; padding:0;">No explanation available (model not yet retrained with feature baselines).</li>';
-  $('#auditIdInput').value = 'score-' + payload.transaction_id;
-  const g = s.guardrail || {action: '—', reasons: []};
-  $('#guardrailPill').textContent = g.action === 'AUTO' ? 'AUTO-ACTION' : g.action;
-  $('#guardrailPill').className = 'pill ' + (g.action === 'AUTO' ? 'FIGHT' : 'REVIEW');
-  $('#decisionText').textContent = s.decision_threshold != null
-    ? `${s.flagged ? 'Flagged' : 'Not flagged'} at the ${s.threshold_mode.replace('_',' ')} threshold (${(s.decision_threshold*100).toFixed(1)}%) · guardrail: ${g.action === 'AUTO' ? 'confident, in-range score' : 'routed to human review'}`
-    : '';
-  $('#guardrailReasons').innerHTML = (g.reasons || []).map(r => `<li class="missing"><span class="mark">!</span> ${r}</li>`).join('');
-}
+// ---- sample scenarios ----
+const PRESETS = {
+  risky: {amount:1900, category:'digital', delivery_confirmed:false, is_subscription:false, ip_country:'US', billing_country:'IN',
+    customer_txn_count_90d:1, customer_dispute_count_lifetime:2, customer_refund_count_90d:2, customer_avg_amount_90d:400,
+    merchant_dispute_rate_90d:0.18, merchant_txn_count_90d:120},
+  trusted: {amount:900, category:'physical', delivery_confirmed:true, is_subscription:false, ip_country:'IN', billing_country:'IN',
+    customer_txn_count_90d:14, customer_dispute_count_lifetime:0, customer_refund_count_90d:0, customer_avg_amount_90d:950,
+    merchant_dispute_rate_90d:0.05, merchant_txn_count_90d:250},
+};
+document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+  const form = $('#scoreForm');
+  if(btn.dataset.preset === 'reset'){
+    form.reset();
+    $('#scoreResult').classList.remove('show');
+    $('#scoreError').textContent = '';
+    return;
+  }
+  Object.entries(PRESETS[btn.dataset.preset]).forEach(([name, value]) => {
+    const input = form.elements[name];
+    if(input.type === 'checkbox') input.checked = value; else input.value = value;
+  });
+  form.requestSubmit();
+}));
 
 const FEATURE_LABELS = {
   digital_no_delivery: 'Digital good with no delivery confirmation',
@@ -460,10 +553,74 @@ const FEATURE_LABELS = {
   merchant_dispute_rate_90d: "Merchant's historical dispute rate",
   merchant_txn_count_90d: "Merchant's transaction history (90d)",
 };
+let lastScoreAuditId = '';
+function takeBranch(id, key){
+  const fork = $(id), car = fork.querySelector('.car');
+  fork.querySelectorAll('[data-b]').forEach(el => el.classList.toggle('on', el.dataset.b === key));
+  car.style.offsetPath = `path("${fork.querySelector('path[data-b="' + key + '"]').getAttribute('d')}")`;
+  car.style.animation = 'none'; car.getBoundingClientRect(); car.style.animation = '';
+}
 
-async function submitPacket(e){
+$('#scoreForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const form = e.target;
+  const f = new FormData(form);
+  const int = k => parseInt(f.get(k) || 0, 10);
+  const num = k => parseFloat(f.get(k) || 0);
+  const payload = {
+    transaction_id: 'TXN-DASH-' + Date.now(),
+    customer_id: 'CUST-DASH', merchant_id: 'MERC-DASH',
+    amount: num('amount'), currency: 'INR',
+    timestamp: new Date().toISOString(),
+    category: f.get('category'),
+    delivery_confirmed: f.get('delivery_confirmed') === 'on',
+    is_subscription: f.get('is_subscription') === 'on',
+    ip_country: f.get('ip_country'), billing_country: f.get('billing_country'),
+    customer_txn_count_90d: int('customer_txn_count_90d'),
+    customer_dispute_count_lifetime: int('customer_dispute_count_lifetime'),
+    customer_refund_count_90d: int('customer_refund_count_90d'),
+    customer_avg_amount_90d: num('customer_avg_amount_90d'),
+    merchant_dispute_rate_90d: num('merchant_dispute_rate_90d'),
+    merchant_txn_count_90d: int('merchant_txn_count_90d'),
+  };
+  const mode = f.get('threshold_mode') || 'precision_floor';
+  withBusy(form, $('#scoreError'), 'Scoring failed. Check the values, and that the model is trained (python -m scripts.train).', async () => {
+    const s = await post('/score?threshold_mode=' + encodeURIComponent(mode), payload);
+    showScore(s, payload.transaction_id);
+  });
+});
+
+function showScore(s, txnId){
+  lastScoreAuditId = 'score-' + txnId;
+  $('#scoreResult').classList.add('show');
+  $('#riskBandPill').textContent = s.risk_band + ' RISK';
+  $('#riskBandPill').className = 'pill ' + s.risk_band;
+  $('#riskPct').textContent = pct(s.dispute_probability);
+  $('#riskProbText').textContent = `Dispute probability · audit ID ${lastScoreAuditId}`;
+  $('#factorList').innerHTML = (s.top_factors || []).map(f => {
+    const up = f.contribution >= 0;
+    const label = FEATURE_LABELS[f.feature] || f.feature.replace(/_/g, ' ');
+    return `<li class="${up ? 'missing' : 'present'}">${icon(up ? 'up' : 'down')} ${esc(label)} <span class="mono" style="margin-left:auto;color:var(--muted);font-size:.78rem;white-space:nowrap;">${(f.contribution*100).toFixed(1)}pp</span></li>`;
+  }).join('') || '<li>No explanation available (model not yet retrained with feature baselines).</li>';
+  $('#auditIdInput').value = lastScoreAuditId;
+  const g = s.guardrail || {action: '—', reasons: []};
+  const stopAt = g.action !== 'AUTO' ? 'HUMAN' : s.flagged ? 'INTERVENE' : 'PASS';
+  takeBranch('#scoreFork', stopAt);
+  $('#stopText').textContent = 'Stops at: ' + {HUMAN:'Human review', INTERVENE:'Intervene', PASS:'Pass'}[stopAt];
+  $('#guardrailPill').textContent = g.action === 'AUTO' ? 'AUTO-ACTION' : g.action;
+  $('#guardrailPill').className = 'pill ' + (g.action === 'AUTO' ? 'FIGHT' : 'REVIEW');
+  $('#decisionText').textContent = s.decision_threshold != null
+    ? `${s.flagged ? 'Flagged' : 'Not flagged'} at the ${s.threshold_mode.replace('_',' ')} threshold (${pct(s.decision_threshold)}) · guardrail: ${g.action === 'AUTO' ? 'confident, in-range score' : 'routed to human review'}`
+    : '';
+  $('#guardrailReasons').innerHTML = (g.reasons || []).map(r => `<li class="missing">${icon('warn')} ${esc(r)}</li>`).join('');
+  // on stacked (narrow) layouts the result sits below the form
+  $('#scoreResult').scrollIntoView({block:'start'});
+}
+
+$('#packetForm').addEventListener('submit', e => {
   e.preventDefault();
   const txnId = $('#sampleSelect').value;
+  if(!txnId){ $('#packetError').textContent = 'No sample dispute is available yet.'; return; }
   const payload = {
     dispute_id: 'DSP-' + txnId,
     transaction_id: txnId,
@@ -471,59 +628,163 @@ async function submitPacket(e){
     amount: parseFloat($('#amountField').value),
     filed_at: new Date().toISOString(),
   };
-  const r = await fetch('/disputes/packet', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-  if(!r.ok){ alert('Packet generation failed.'); return; }
-  const p = await r.json();
-  $('#packetResult').classList.add('show');
-  $('#recPill').textContent = p.recommendation;
-  $('#recPill').className = 'pill ' + p.recommendation;
-  $('#completenessText').textContent = `completeness: ${(p.completeness_ratio*100).toFixed(0)}% · confidence: ${(p.confidence*100).toFixed(0)}%`;
-  $('#evList').innerHTML = p.collected_evidence.map(ev => `
-    <li class="${ev.present ? 'present' : 'missing'}"><span class="mark">${ev.present ? '✓' : '✗'}</span> ${ev.type.replace(/_/g,' ')}</li>
-  `).join('');
-  $('#rationaleText').textContent = p.rationale;
-  if(p.narrative){
-    $('#narrativeBlock').style.display = 'block';
-    $('#narrativeText').textContent = p.narrative;
-  } else {
-    $('#narrativeBlock').style.display = 'none';
-  }
-  $('#auditIdOut').textContent = p.audit_id;
-}
+  withBusy(e.target, $('#packetError'), 'Packet generation failed. Please try again.', async () => {
+    const p = await post('/disputes/packet', payload);
+    $('#packetResult').classList.add('show');
+    takeBranch('#packetFork', p.recommendation);
+    $('#recPill').textContent = p.recommendation;
+    $('#recPill').className = 'pill ' + p.recommendation;
+    $('#completenessText').textContent = `Completeness ${pct(p.completeness_ratio, 0)} · confidence ${pct(p.confidence, 0)}`;
+    $('#evList').innerHTML = p.collected_evidence.map(ev => `
+      <li class="${ev.present ? 'present' : 'missing'}">${icon(ev.present ? 'yes' : 'no')} ${esc(ev.type.replace(/_/g,' '))}</li>
+    `).join('');
+    $('#rationaleText').textContent = p.rationale;
+    $('#narrativeBlock').style.display = p.narrative ? 'block' : 'none';
+    $('#narrativeText').textContent = p.narrative || '';
+    $('#auditIdOut').textContent = p.audit_id;
+  });
+});
 
-function copyAuditId(e){
-  e.preventDefault();
-  $('#auditIdInput').value = $('#auditIdOut').textContent;
-}
-
-async function lookupAudit(e){
-  e.preventDefault();
+async function runLookup(){
   const id = $('#auditIdInput').value.trim();
   if(!id) return;
-  const r = await fetch('/audit/' + encodeURIComponent(id));
-  $('#auditResult').classList.add('show');
-  if(!r.ok){ $('#auditJson').textContent = 'No audit record found for "' + id + '".'; return; }
-  const data = await r.json();
-  $('#auditJson').innerHTML = highlightJson(data);
+  await withBusy($('#auditForm'), null, '', async () => {
+    const out = $('#auditJson');
+    try{
+      const r = await fetch('/audit/' + encodeURIComponent(id));
+      if(r.status === 404) out.textContent = `No audit record found for "${id}".`;
+      else if(!r.ok) out.textContent = 'Lookup failed. Please try again.';
+      else out.innerHTML = highlightJson(await r.json());
+    }catch(e){ out.textContent = 'Could not reach the API.'; }
+    $('#auditResult').classList.add('show');
+  });
 }
+$('#auditForm').addEventListener('submit', e => { e.preventDefault(); runLookup(); });
+document.querySelectorAll('[data-audit]').forEach(btn => btn.addEventListener('click', () => {
+  $('#auditIdInput').value = btn.dataset.audit === 'score' ? lastScoreAuditId : $('#auditIdOut').textContent;
+  location.hash = 'audit';
+  runLookup();
+}));
 
 async function loadMerchantRollup(){
   try{
-    const r = await fetch('/merchants/rollup');
-    if(!r.ok) throw new Error('not computed yet');
-    const m = await r.json();
-    const rows = (m.highest_risk_merchants || []).map(row => `
-      <tr><td class="mono">${row.merchant_id}</td><td>${(row.dispute_rate*100).toFixed(1)}%</td><td>${row.txn_count}</td><td>₹${row.avg_amount}</td><td>${(row.top_reason_code || '—').replace(/_/g,' ')}</td></tr>
+    const m = await getJson('/merchants/rollup');
+    const list = m.highest_risk_merchants || [];
+    const max = Math.max(...list.map(r => r.dispute_rate), 0.0001);
+    const rows = list.map(r => `
+      <tr><td class="mono">${esc(r.merchant_id)}</td><td style="white-space:nowrap"><span class="bar"><i style="width:${(r.dispute_rate/max*100).toFixed(0)}%"></i></span>${pct(r.dispute_rate)}</td><td>${esc(r.txn_count)}</td><td>₹${esc(r.avg_amount)}</td><td>${esc((r.top_reason_code || '—').replace(/_/g,' '))}</td></tr>
     `).join('');
     $('#merchantRollup').innerHTML = `
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>Merchant</th><th>Dispute rate</th><th>Transactions</th><th>Avg amount</th><th>Top reason code</th></tr></thead>
         <tbody>${rows}</tbody>
-      </table>
-      <p class="rationale" style="margin-top:14px;">Overall dispute rate: ${(m.overall_dispute_rate*100).toFixed(1)}% across ${m.total_merchants} merchants (${m.merchants_meeting_threshold} with &ge; ${m.min_volume_threshold} transactions, shown above). An operational monitoring view over full merchant history — distinct from the leakage-safe <code>merchant_dispute_rate_90d</code> feature the model actually trains on, which only ever sees a merchant's history up to that point in time.</p>
+      </table></div>
+      <p class="note">Overall dispute rate: ${pct(m.overall_dispute_rate)} across ${m.total_merchants} merchants (${m.merchants_meeting_threshold} with &ge; ${m.min_volume_threshold} transactions, shown above). An operational monitoring view over full merchant history, distinct from the leakage-safe <code>merchant_dispute_rate_90d</code> feature the model actually trains on, which only ever sees a merchant's history up to that point in time.</p>
     `;
   }catch(e){
-    $('#merchantRollup').innerHTML = '<p class="empty">No merchant rollup yet — run <code>python -m scripts.merchant_rollup</code> first.</p>';
+    $('#merchantRollup').innerHTML = '<p class="empty">No merchant rollup yet. Run <code>python -m scripts.merchant_rollup</code> first.</p>';
+  }
+}
+
+// ---- guided ride: one real score and one real packet, travelled on the map ----
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const POS = {audit:[600,330],payment:[60,150],features:[200,150],score:[340,150],intervene:[470,150],dispute:[600,150],reason:[700,150],evidence:[800,150],fork:[880,150],fight:[990,70],review:[990,150],concede:[990,230]};
+const VIA = {fight:[[940,70]],review:[],concede:[[940,230]]};
+let riderAt = POS.payment;
+async function glide(to){
+  const from = riderAt, rider = $('#rider'), time = still ? 0 : 650, start = performance.now();
+  await new Promise(done => {
+    const step = now => {
+      const k = time ? Math.min(1, Math.max(0, (now - start) / time)) : 1, e = 1 - Math.pow(1 - k, 3);
+      rider.setAttribute('transform', `translate(${from[0] + (to[0]-from[0])*e} ${from[1] + (to[1]-from[1])*e})`);
+      if(k < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+  riderAt = to;
+}
+async function stop(key, text){
+  await glide(POS[key]);
+  selectStation(key);
+  if(text) $('#plateText').textContent = text;
+  plate.scrollIntoView({block:'nearest'});
+  await pause(1700);
+}
+$('#rideBtn').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  btn.disabled = true; btn.textContent = 'Riding…';
+  $('.night').classList.add('riding');
+  const rider = $('#rider');
+  try{
+    riderAt = POS.payment; rider.style.display = ''; await glide(POS.payment);
+    const id = 'TXN-RIDE-' + Date.now(), order = PRESETS.risky;
+    const scoring = post('/score', {...order, transaction_id:id, customer_id:'CUST-RIDE', merchant_id:'MERC-RIDE', currency:'INR', timestamp:new Date().toISOString()});
+    scoring.catch(() => {});
+    await stop('payment', `A sample payment boards: ₹${order.amount}, a digital good, no delivery confirmation, IP country differs from billing.`);
+    await stop('features', `The buyer has ${order.customer_dispute_count_lifetime} past disputes and usually spends about ₹${order.customer_avg_amount_90d}.`);
+    const s = await scoring;
+    await stop('score', `Live result: ${pct(s.dispute_probability)} dispute probability, ${s.risk_band.toLowerCase()} risk.`);
+    await stop('intervene', s.flagged ? `Flagged against a ${pct(s.decision_threshold)} threshold: confirm by email or hold settlement briefly.` : 'Not flagged: the payment passes through.');
+    await stop('dispute', 'Now switch to a different sample payment that was disputed.');
+    if(!sampleDisputes.length) await loadSampleDisputes();
+    const d = sampleDisputes[0];
+    if(!d){ $('#plateName').textContent = 'No sample dispute'; $('#plateText').textContent = 'The score worked, but there is no synthetic dispute data to continue with. Run scripts.train.'; return; }
+    const packet = await post('/disputes/packet', {dispute_id:'DSP-' + d.transaction_id, transaction_id:d.transaction_id, reason_code:d.reason_code, amount:d.amount, filed_at:new Date().toISOString()});
+    await stop('reason', `${d.transaction_id}: ${d.reason_code.replace(/_/g,' ').toLowerCase()}, ₹${d.amount}.`);
+    await stop('evidence', `${packet.collected_evidence.filter(x => x.present).length} of ${packet.collected_evidence.length} required items found.`);
+    await glide(POS.fork);
+    const end = packet.recommendation.toLowerCase();
+    for(const point of VIA[end]) await glide(point);
+    await stop(end, `Live result: ${packet.recommendation}. ${packet.rationale}`);
+    for(const point of [...[...VIA[end]].reverse(), POS.fork, POS.evidence, [800,330]]) await glide(point);
+    await stop('audit', 'Both decisions were logged. Open a record:');
+    [['Score record', 'score-' + id], ['Packet record', packet.audit_id]].forEach(([label, auditId]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn small'; b.textContent = label; b.title = auditId;
+      b.onclick = () => { $('#auditIdInput').value = auditId; location.hash = 'audit'; runLookup(); };
+      $('#plateText').append(' ', b);
+    });
+  }catch(err){
+    $('#plateName').textContent = 'The ride stopped';
+    $('#plateText').textContent = 'The API did not answer. A sleeping server can take up to a minute, so try again.';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Ride again';
+    $('.night').classList.remove('riding');
+  }
+});
+
+// ---- performance visuals, drawn from /metrics ----
+function drawPerformance(m){
+  const row = (name, v, color) => `<div class="branch"><span>${name}</span><div class="track"><div class="fill grow" style="width:${v*100}%;background:${color}"></div></div><span>${pct(v)}</span></div>`;
+  if(m.baseline) $('#versus').innerHTML = ['precision','recall'].map(k => `<div class="vs"><h3>${k[0].toUpperCase() + k.slice(1)}: model against a one-line rule</h3>${row('This model', m[k], 'var(--predict)')}${row('One-line rule', m.baseline[k], 'var(--muted)')}</div>`).join('') + `<p class="note">The one-line rule: flag a digital good with no delivery confirmation.</p>`;
+  const pts = [...(m.operating_points || [])].sort((a,b) => a.achieved_recall - b.achieved_recall);
+  if(pts.length){
+    const top = Math.ceil(Math.max(m.precision, ...pts.map(p => p.precision)) * 5 + .2) / 5;
+    const x = r => 44 + r * 300, y = v => 210 - v / top * 180;
+    const yt = Array.from({length:Math.round(top*5)+1}, (_, i) => i / 5);
+    $('#curve').innerHTML = `<svg class="chart" viewBox="0 0 360 260" role="img" aria-label="Precision falls as recall rises; exact values are in the table below.">
+      ${yt.map(v => `<line x1="44" x2="344" y1="${y(v)}" y2="${y(v)}"/><text x="38" y="${y(v)+4}" text-anchor="end">${pct(v,0)}</text>`).join('')}
+      ${[0,.25,.5,.75,1].map(r => `<text x="${x(r)}" y="228" text-anchor="middle">${pct(r,0)}</text>`).join('')}
+      <path d="${pts.map((p,i) => (i ? 'L' : 'M') + x(p.achieved_recall) + ' ' + y(p.precision)).join('')}"/>
+      ${pts.map(p => `<circle cx="${x(p.achieved_recall)}" cy="${y(p.precision)}" r="5"/><text x="${x(p.achieved_recall)}" y="${y(p.precision)+20}" text-anchor="middle">${pct(p.precision,0)}</text>`).join('')}
+      <circle class="ship" cx="${x(m.recall)}" cy="${y(m.precision)}" r="7"/><text x="${x(m.recall)+8}" y="${y(m.precision)-10}">shipped</text>
+      <text x="194" y="250" text-anchor="middle">Recall</text><text x="4" y="16">Precision</text></svg>`;
+  }
+  const costs = m.cost_sensitivity || [];
+  if(costs.length){
+    const range = $('#costRange');
+    const show = () => {
+      const c = costs[range.value];
+      $('#costOut').textContent = '₹' + c.fp_cost;
+      range.setAttribute('aria-valuetext', '₹' + c.fp_cost);
+      $('#costFigs').innerHTML = [[pct(c.cost_threshold), 'Cheapest threshold'], [pct(c.flag_rate), 'Payments flagged'], [pct(c.precision), 'Precision'], [pct(c.recall), 'Recall']]
+        .map(([v,l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+    };
+    range.max = costs.length - 1;
+    range.addEventListener('input', show);
+    $('#costSection').hidden = false;
+    show();
   }
 }
 

@@ -1,0 +1,636 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T20:09:32.406789+00:00",
+  "title": "Design System: Chargeback Shield",
+  "extensions": {
+    "colorMeta": {
+      "signage-ground": {
+        "role": "signage-ground",
+        "displayName": "Signage Ground",
+        "canonical": "#F1F4F1",
+        "tonalRamp": [
+          "#3C3D3C",
+          "#6C6E6C",
+          "#9D9F9D",
+          "#CDCFCD",
+          "#F1F4F1",
+          "#F6F8F6",
+          "#FAFBFA",
+          "#FDFEFD"
+        ]
+      },
+      "panel-white": {
+        "role": "panel-white",
+        "displayName": "Panel White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#404040",
+          "#737373",
+          "#A6A6A6",
+          "#D9D9D9",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "well": {
+        "role": "well",
+        "displayName": "Well",
+        "canonical": "#E2E8E5",
+        "tonalRamp": [
+          "#383A39",
+          "#666867",
+          "#939795",
+          "#C0C5C3",
+          "#E2E8E5",
+          "#ECF0EE",
+          "#F5F7F6",
+          "#FCFCFC"
+        ]
+      },
+      "navy-ink": {
+        "role": "navy-ink",
+        "displayName": "Navy Ink",
+        "canonical": "#14213D",
+        "tonalRamp": [
+          "#05080F",
+          "#090F1B",
+          "#0D1528",
+          "#111C34",
+          "#14213D",
+          "#666F81",
+          "#ADB1BB",
+          "#E3E4E8"
+        ]
+      },
+      "slate-muted": {
+        "role": "slate-muted",
+        "displayName": "Slate Muted",
+        "canonical": "#4A5670",
+        "tonalRamp": [
+          "#12161C",
+          "#212732",
+          "#303849",
+          "#3F495F",
+          "#4A5670",
+          "#8991A2",
+          "#C0C4CD",
+          "#E9EBEE"
+        ]
+      },
+      "rule": {
+        "role": "rule",
+        "displayName": "Rule",
+        "canonical": "#C9D2D0",
+        "tonalRamp": [
+          "#323434",
+          "#5A5E5E",
+          "#838887",
+          "#ABB2B1",
+          "#C9D2D0",
+          "#DCE2E0",
+          "#ECEFEF",
+          "#F9FAF9"
+        ]
+      },
+      "predict-vermilion": {
+        "role": "predict-vermilion",
+        "displayName": "Predict Vermilion",
+        "canonical": "#C03F16",
+        "tonalRamp": [
+          "#301006",
+          "#561C0A",
+          "#7D290E",
+          "#A33613",
+          "#C03F16",
+          "#D68268",
+          "#E9BCAD",
+          "#F7E8E3"
+        ]
+      },
+      "respond-green": {
+        "role": "respond-green",
+        "displayName": "Respond Green",
+        "canonical": "#0A6E55",
+        "tonalRamp": [
+          "#021C15",
+          "#043126",
+          "#064837",
+          "#085E48",
+          "#0A6E55",
+          "#60A190",
+          "#A9CCC4",
+          "#E2EEEB"
+        ]
+      },
+      "audit-blue": {
+        "role": "audit-blue",
+        "displayName": "Audit Blue",
+        "canonical": "#2751BD",
+        "tonalRamp": [
+          "#0A142F",
+          "#122455",
+          "#19357B",
+          "#2145A1",
+          "#2751BD",
+          "#738ED4",
+          "#B3C2E8",
+          "#E5EAF7"
+        ]
+      },
+      "review-amber": {
+        "role": "review-amber",
+        "displayName": "Review Amber",
+        "canonical": "#835500",
+        "tonalRamp": [
+          "#211500",
+          "#3B2600",
+          "#553700",
+          "#6F4800",
+          "#835500",
+          "#AE9059",
+          "#D4C4A6",
+          "#F0EBE0"
+        ]
+      },
+      "risk-crimson": {
+        "role": "risk-crimson",
+        "displayName": "Risk Crimson",
+        "canonical": "#B3243B",
+        "tonalRamp": [
+          "#2D090F",
+          "#51101B",
+          "#741726",
+          "#981F32",
+          "#B3243B",
+          "#CE7180",
+          "#E4B2BA",
+          "#F6E5E7"
+        ]
+      },
+      "night-ground": {
+        "role": "night-ground",
+        "displayName": "Night Ground",
+        "canonical": "#0B1430",
+        "tonalRamp": [
+          "#03050C",
+          "#050916",
+          "#070D1F",
+          "#091129",
+          "#0B1430",
+          "#606678",
+          "#AAADB7",
+          "#E2E3E6"
+        ]
+      },
+      "night-panel": {
+        "role": "night-panel",
+        "displayName": "Night Panel",
+        "canonical": "#131F42",
+        "tonalRamp": [
+          "#050810",
+          "#090E1E",
+          "#0C142B",
+          "#101A38",
+          "#131F42",
+          "#666D84",
+          "#ACB1BD",
+          "#E3E4E8"
+        ]
+      },
+      "night-well": {
+        "role": "night-well",
+        "displayName": "Night Well",
+        "canonical": "#223260",
+        "tonalRamp": [
+          "#080C18",
+          "#0F162B",
+          "#16203E",
+          "#1D2A52",
+          "#223260",
+          "#6F7A98",
+          "#B2B7C7",
+          "#E4E6EC"
+        ]
+      },
+      "night-ink": {
+        "role": "night-ink",
+        "displayName": "Night Ink",
+        "canonical": "#F2F5F7",
+        "tonalRamp": [
+          "#3C3D3E",
+          "#6D6E6F",
+          "#9D9FA1",
+          "#CED0D2",
+          "#F2F5F7",
+          "#F7F8FA",
+          "#FAFCFC",
+          "#FDFEFE"
+        ]
+      },
+      "night-muted": {
+        "role": "night-muted",
+        "displayName": "Night Muted",
+        "canonical": "#B4C0DA",
+        "tonalRamp": [
+          "#2D3036",
+          "#515662",
+          "#757D8E",
+          "#99A3B9",
+          "#B4C0DA",
+          "#CED6E7",
+          "#E5E9F2",
+          "#F6F7FB"
+        ]
+      },
+      "night-rule": {
+        "role": "night-rule",
+        "displayName": "Night Rule",
+        "canonical": "#34467A",
+        "tonalRamp": [
+          "#0D121E",
+          "#171F37",
+          "#222E4F",
+          "#2C3C68",
+          "#34467A",
+          "#7B87A9",
+          "#B8BED0",
+          "#E7E9EF"
+        ]
+      },
+      "night-predict": {
+        "role": "night-predict",
+        "displayName": "Night Predict",
+        "canonical": "#FF7A45",
+        "tonalRamp": [
+          "#401E11",
+          "#73371F",
+          "#A64F2D",
+          "#D9683B",
+          "#FF7A45",
+          "#FFA986",
+          "#FFD0BE",
+          "#FFEFE9"
+        ]
+      },
+      "night-respond": {
+        "role": "night-respond",
+        "displayName": "Night Respond",
+        "canonical": "#35D6A0",
+        "tonalRamp": [
+          "#0D3628",
+          "#186048",
+          "#228B68",
+          "#2DB688",
+          "#35D6A0",
+          "#7CE4C1",
+          "#B8F1DE",
+          "#E7FAF4"
+        ]
+      },
+      "night-audit": {
+        "role": "night-audit",
+        "displayName": "Night Audit",
+        "canonical": "#7DA2FF",
+        "tonalRamp": [
+          "#1F2840",
+          "#384973",
+          "#5169A6",
+          "#6A8AD9",
+          "#7DA2FF",
+          "#AAC3FF",
+          "#D2DEFF",
+          "#EFF4FF"
+        ]
+      },
+      "dark-ground": {
+        "role": "dark-ground",
+        "displayName": "Dark Ground",
+        "canonical": "#0D1528",
+        "tonalRamp": [
+          "#03050A",
+          "#060912",
+          "#080E1A",
+          "#0B1222",
+          "#0D1528",
+          "#626773",
+          "#AAADB4",
+          "#E2E3E5"
+        ]
+      },
+      "dark-panel": {
+        "role": "dark-panel",
+        "displayName": "Dark Panel",
+        "canonical": "#141F38",
+        "tonalRamp": [
+          "#05080E",
+          "#090E19",
+          "#0D1424",
+          "#111A30",
+          "#141F38",
+          "#666D7E",
+          "#ADB1B9",
+          "#E3E4E7"
+        ]
+      },
+      "dark-well": {
+        "role": "dark-well",
+        "displayName": "Dark Well",
+        "canonical": "#223154",
+        "tonalRamp": [
+          "#080C15",
+          "#0F1626",
+          "#162037",
+          "#1D2A47",
+          "#223154",
+          "#6F7990",
+          "#B2B7C3",
+          "#E4E6EA"
+        ]
+      },
+      "dark-ink": {
+        "role": "dark-ink",
+        "displayName": "Dark Ink",
+        "canonical": "#EEF2F4",
+        "tonalRamp": [
+          "#3C3C3D",
+          "#6B6D6E",
+          "#9B9D9F",
+          "#CACECF",
+          "#EEF2F4",
+          "#F4F7F8",
+          "#F9FAFB",
+          "#FDFDFE"
+        ]
+      },
+      "dark-muted": {
+        "role": "dark-muted",
+        "displayName": "Dark Muted",
+        "canonical": "#A9B5CC",
+        "tonalRamp": [
+          "#2A2D33",
+          "#4C515C",
+          "#6E7685",
+          "#909AAD",
+          "#A9B5CC",
+          "#C7CFDE",
+          "#E1E5ED",
+          "#F5F6F9"
+        ]
+      },
+      "dark-rule": {
+        "role": "dark-rule",
+        "displayName": "Dark Rule",
+        "canonical": "#31405F",
+        "tonalRamp": [
+          "#0C1018",
+          "#161D2B",
+          "#202A3E",
+          "#2A3651",
+          "#31405F",
+          "#798397",
+          "#B7BCC7",
+          "#E6E8EC"
+        ]
+      },
+      "dark-predict": {
+        "role": "dark-predict",
+        "displayName": "Dark Predict",
+        "canonical": "#FF8A5C",
+        "tonalRamp": [
+          "#402217",
+          "#733E29",
+          "#A65A3C",
+          "#D9754E",
+          "#FF8A5C",
+          "#FFB395",
+          "#FFD6C6",
+          "#FFF1EB"
+        ]
+      },
+      "dark-respond": {
+        "role": "dark-respond",
+        "displayName": "Dark Respond",
+        "canonical": "#4FD1A5",
+        "tonalRamp": [
+          "#143429",
+          "#245E4A",
+          "#33886B",
+          "#43B28C",
+          "#4FD1A5",
+          "#8DE1C4",
+          "#C1EFE0",
+          "#EAF9F4"
+        ]
+      },
+      "dark-audit": {
+        "role": "dark-audit",
+        "displayName": "Dark Audit",
+        "canonical": "#8AACFF",
+        "tonalRamp": [
+          "#222B40",
+          "#3E4D73",
+          "#5A70A6",
+          "#7592D9",
+          "#8AACFF",
+          "#B3C9FF",
+          "#D6E2FF",
+          "#F1F5FF"
+        ]
+      },
+      "dark-review": {
+        "role": "dark-review",
+        "displayName": "Dark Review",
+        "canonical": "#F0BC55",
+        "tonalRamp": [
+          "#3C2F15",
+          "#6C5526",
+          "#9C7A37",
+          "#CCA048",
+          "#F0BC55",
+          "#F5D390",
+          "#FAE8C4",
+          "#FDF7EB"
+        ]
+      },
+      "dark-risk": {
+        "role": "dark-risk",
+        "displayName": "Dark Risk",
+        "canonical": "#FF8C9C",
+        "tonalRamp": [
+          "#402327",
+          "#733F46",
+          "#A65B65",
+          "#D97785",
+          "#FF8C9C",
+          "#FFB4BF",
+          "#FFD7DC",
+          "#FFF1F3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sub-blocks and legends."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and captions."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "KPI values."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "IDs, paths, JSON."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Travel, reveals, press."
+      },
+      {
+        "name": "ride-glide",
+        "value": "650ms",
+        "purpose": "Train marker between stations."
+      },
+      {
+        "name": "branch-draw",
+        "value": "900ms",
+        "purpose": "Taken fork branch."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "900px"
+      },
+      {
+        "name": "phone",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Secondary action.",
+      "html": "<button class=\"ds-btn ds-o\">Score your own</button>",
+      "css": ".ds-btn{font-family:Overpass,'Segoe UI',sans-serif;font-weight:600;padding:11px 20px;border-radius:99px;border:2px solid #14213D;cursor:pointer;transition:background .18s,color .18s,transform .18s cubic-bezier(.16,1,.3,1)}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:3px solid #2751BD;outline-offset:2px}.ds-o{background:transparent;color:#14213D}.ds-o:hover{background:#14213D;color:#F1F4F1}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main form action.",
+      "html": "<button class=\"ds-btn ds-p\">Score transaction</button>",
+      "css": ".ds-btn{font-family:Overpass,'Segoe UI',sans-serif;font-weight:600;padding:11px 20px;border-radius:99px;border:2px solid #14213D;cursor:pointer;transition:background .18s,color .18s,transform .18s cubic-bezier(.16,1,.3,1)}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:3px solid #2751BD;outline-offset:2px}.ds-p{background:#14213D;color:#F1F4F1}.ds-p:hover{background:#2751BD;border-color:#2751BD}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field.",
+      "html": "<label class=\"ds-field\">Amount<input type=\"number\" value=\"4200\"></label>",
+      "css": ".ds-field{font-family:Overpass,'Segoe UI',sans-serif;display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:#4A5670}.ds-field input{font:inherit;padding:8px 11px;border-radius:8px;border:1.5px solid #C9D2D0;background:#F1F4F1;color:#14213D}.ds-field input:hover{border-color:#14213D}.ds-field input:focus-visible{outline:3px solid #2751BD;outline-offset:2px}"
+    },
+    {
+      "name": "Risk Pill",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "State word with border style.",
+      "html": "<span class=\"ds-pill\">MEDIUM RISK</span>",
+      "css": ".ds-pill{font-family:Overpass,'Segoe UI',sans-serif;font-weight:800;font-size:.8rem;padding:2px 11px;border-radius:99px;border:2px dashed currentColor;color:#835500}"
+    },
+    {
+      "name": "Station Plate",
+      "kind": "card",
+      "refersTo": "station-plate",
+      "description": "Explains the selected station.",
+      "html": "<div class=\"ds-plate\"><strong>Risk score</strong><span>The model estimates the chance of a dispute.</span></div>",
+      "css": ".ds-plate{font-family:Overpass,'Segoe UI',sans-serif;background:#14213D;color:#F1F4F1;border-radius:14px;padding:20px 26px;display:grid;gap:4px}.ds-plate strong{font-size:1.35rem;font-weight:800}"
+    },
+    {
+      "name": "Station Navigation",
+      "kind": "nav",
+      "description": "Views as stations on a line.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">The line</a><a href=\"#\">Tools</a></nav>",
+      "css": ".ds-nav{font-family:Overpass,'Segoe UI',sans-serif;display:flex}.ds-nav a{position:relative;padding:20px 18px 6px;color:#14213D;text-decoration:none;font-weight:600}.ds-nav a::before{content:'';position:absolute;left:0;right:0;top:9px;height:5px;background:#C03F16}.ds-nav a::after{content:'';position:absolute;left:50%;top:4px;width:15px;height:15px;margin-left:-8px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #14213D}.ds-nav a[aria-current]{font-weight:800}.ds-nav a[aria-current]::after{background:#C03F16}.ds-nav a:focus-visible{outline:3px solid #2751BD}"
+    },
+    {
+      "name": "Decision Fork",
+      "kind": "custom",
+      "description": "Branch taken by a result.",
+      "html": "<svg class=\"ds-fork\" viewBox=\"0 0 390 150\"><path d=\"M20 75H260\"/><path d=\"M20 75H120L170 125H260\"/><path class=\"ds-on\" d=\"M20 75H120L170 25H260\"/><circle cx=\"20\" cy=\"75\" r=\"9\"/><circle cx=\"260\" cy=\"25\" r=\"10\"/><text x=\"280\" y=\"31\">Fight</text></svg>",
+      "css": ".ds-fork{width:100%}.ds-fork path{fill:none;stroke:#4A5670;stroke-width:5;stroke-dasharray:2 11;stroke-linecap:round;stroke-linejoin:round}.ds-fork .ds-on{stroke:#0A6E55;stroke-width:10;stroke-dasharray:none}.ds-fork circle{fill:#fff;stroke:#14213D;stroke-width:4}.ds-fork text{font-family:Overpass,'Segoe UI',sans-serif;font-weight:600;font-size:16px;fill:#14213D}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Dispute Transit Map",
+    "overview": "A payment's life is a metro line. Predict, Respond and Audit are coloured routes, steps are round stations, and outcomes are branches. The system reads like station signage: flat grounds, heavy navy rules, one grotesque in two loud and quiet weights, and thick rounded lines that carry meaning.\n\nThe story page opens on a navy night hero that holds the route map; the pages below and the tool workspace sit on a pale signage ground. A light and a dark theme share the same roles. The night hero stays navy in both. It is not a headline-plus-feature-cards fintech page.",
+    "keyCharacteristics": [
+      "Route lines and station markers are the recurring geometry, in the map, navigation, forks, chart and tool list.",
+      "Line colour names a route; state is also carried by words, line pattern or border style.",
+      "Flat surfaces. Structure comes from rules, tonal wells and the navy ground.",
+      "Motion is travel: a marker moves along a line to the result it earned.",
+      "Data is labelled synthetic wherever figures are introduced."
+    ],
+    "rules": [
+      {
+        "name": "The Line Colour Rule",
+        "body": "Vermilion, green and blue belong to Predict, Respond and Audit. Give a new element the colour of the route it belongs to.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Signals Rule",
+        "body": "Never carry state by colour alone. Pills pair colour with a word and a border style: solid, dashed (Medium, Review), heavier (High), dotted (Concede).",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Numbers that are compared or that change use tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Shadow Rule",
+        "body": "Separate with a rule or a tonal step.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do express sequence and branching with lines and stations.",
+      "Do keep each route in its line colour and pair every state colour with a word or pattern.",
+      "Do use the theme variables so light, dark and night all resolve.",
+      "Do put exact values in a table beside any chart.",
+      "Do label figures as synthetic.",
+      "Do provide a non-SVG list form of a diagram on narrow screens."
+    ],
+    "donts": [
+      "Don't build headline-plus-feature-card marketing rows.",
+      "Don't add box shadows.",
+      "Don't use a route colour as ornament unrelated to its route.",
+      "Don't use text glyphs as icons; draw them in SVG.",
+      "Don't add motion that does not show travel, a result or a state change."
+    ]
+  }
+}

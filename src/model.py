@@ -36,16 +36,11 @@ THRESHOLDS_PATH = ARTIFACT_DIR / "thresholds.json"
 BASELINES_PATH = ARTIFACT_DIR / "feature_baselines.json"
 FEATURE_RANGES_PATH = ARTIFACT_DIR / "feature_ranges.json"
 
-# --- Phase 2: selectable threshold mode -----------------------------------
-# "precision_floor" (default, the Phase 1 shipped behaviour) or "cost"
-# (the expected-cost-minimising threshold). Chosen per deployment via the
-# THRESHOLD_MODE env var, or per request via /score?threshold_mode=...
+
 THRESHOLD_MODES = ("precision_floor", "cost")
 DEFAULT_THRESHOLD_MODE = "precision_floor"
 
-# False-positive unit costs swept in the cost-sensitivity analysis: from a
-# near-free automated email (5) up to a costly manual review or a lost sale
-# (1000). Same currency units as `amount` (INR in the synthetic data).
+
 FP_COST_SENSITIVITY_GRID = (5.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
 
 # --- Phase 2: confidence guardrail ----------------------------------------
